@@ -13,6 +13,7 @@ import { HomebrewScreen } from './screens/HomebrewScreen';
 import { ItemsScreen } from './screens/ItemsScreen';
 import { GrimoireScreen } from './screens/GrimoireScreen';
 import { ClassesScreen } from './screens/ClassesScreen';
+import { RacesScreen } from './screens/RacesScreen';
 import { DiceRollerScreen } from './screens/DiceRollerScreen';
 import { DMScreenTab } from './screens/DMScreenTab';
 import { MenuScreen } from './screens/MenuScreen';
@@ -63,6 +64,7 @@ const AppContent = () => {
         {currentRoute === 'items' && <ItemsScreen />}
         {currentRoute === 'grimoire' && <GrimoireScreen />}
         {currentRoute === 'classes' && <ClassesScreen />}
+        {currentRoute === 'races' && <RacesScreen />}
         {currentRoute === 'dice' && <DiceRollerScreen />}
         {currentRoute === 'library' && <DMScreenTab />}
         {currentRoute === 'menu' && <MenuScreen />}

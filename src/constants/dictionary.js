@@ -125,7 +125,23 @@ export const DICTIONARY = {
     normalRoll: "Normal", advantage: "Advantage", disadvantage: "Disadvantage",
     buildDicePool: "Select Dice (Mix & Match)", clearDicePool: "Clear",
     diceModifierLabel: "Bonus / Penalty Modifier", rollDiceBtn: "Roll Dice",
-    rollHistoryTitle: "Recent Rolls"
+    rollHistoryTitle: "Recent Rolls",
+    racesMenu: "Races",
+    homebrewRacesTab: "Races", createHomebrewRace: "Create Race", myHomebrewRaces: "My Races",
+    noHomebrewRaces: "No Homebrew races created yet.",
+    raceName: "Race / Species Name", raceTagline: "Species Concept / Tagline",
+    creatureTypeLabel: "Creature Type", raceSizeLabel: "Size",
+    raceSpeedLabel: "Base Speed", darkvisionLabel: "Darkvision",
+    lifespanLabel: "Average Lifespan", languagesLabel: "Languages",
+    racialTraitsTitle: "Racial Traits", lineagesTitle: "Lineages / Subraces",
+    addRacialTrait: "+ Add Racial Trait", addLineage: "+ Add Lineage / Subrace",
+    racePreviewTitle: "Generated Race Sheet Preview",
+    saveHomebrewRace: "Save Race", sendToRaces: "Send to Races",
+    inRacesCompendium: "In Races", removeFromRaces: "Remove from Races",
+    homebrewRaceSaved: "Homebrew race saved!", sentToRacesToast: "sent to Races!",
+    removedFromRacesToast: "removed from Races!",
+    deleteHomebrewRaceConfirm: "Delete this Homebrew race? (It will also be removed from the Races tab)",
+    searchRaceTraits: "Search racial traits or lineages..."
   },
   pt: {
     generator: "Gerador", encounter: "Encontro", tracker: "Combate", settings: "Sincronização", library: "Escudo do Mestre",
@@ -253,6 +269,22 @@ export const DICTIONARY = {
     normalRoll: "Normal", advantage: "Vantagem", disadvantage: "Desvantagem",
     buildDicePool: "Monte sua Parada de Dados", clearDicePool: "Limpar",
     diceModifierLabel: "Modificador (Bônus / Penalidade)", rollDiceBtn: "Rolar Dados",
-    rollHistoryTitle: "Histórico de Rolagens"
+    rollHistoryTitle: "Histórico de Rolagens",
+    racesMenu: "Raças",
+    homebrewRacesTab: "Raças", createHomebrewRace: "Criar Raça", myHomebrewRaces: "Minhas Raças",
+    noHomebrewRaces: "Nenhuma raça Homebrew criada ainda.",
+    raceName: "Nome da Raça / Espécie", raceTagline: "Conceito / Frase de Destaque da Raça",
+    creatureTypeLabel: "Tipo de Criatura", raceSizeLabel: "Tamanho",
+    raceSpeedLabel: "Deslocamento Base", darkvisionLabel: "Visão no Escuro",
+    lifespanLabel: "Expectativa de Vida", languagesLabel: "Idiomas",
+    racialTraitsTitle: "Traços Raciais", lineagesTitle: "Linhagens / Sub-raças",
+    addRacialTrait: "+ Adicionar Traço Racial", addLineage: "+ Adicionar Linhagem / Sub-raça",
+    racePreviewTitle: "Prévia da Ficha da Raça",
+    saveHomebrewRace: "Salvar Raça", sendToRaces: "Enviar p/ Raças",
+    inRacesCompendium: "Em Raças", removeFromRaces: "Remover de Raças",
+    homebrewRaceSaved: "Raça Homebrew salva!", sentToRacesToast: "enviada para a aba Raças!",
+    removedFromRacesToast: "removida da aba Raças!",
+    deleteHomebrewRaceConfirm: "Excluir esta raça Homebrew? (Ela também será removida da aba Raças)",
+    searchRaceTraits: "Buscar traços raciais ou linhagens..."
   }
 };

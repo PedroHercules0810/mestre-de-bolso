@@ -5,6 +5,7 @@ import { DICTIONARY } from '../src/constants/dictionary.js';
 import { XP_BUDGET_5E, CR_TO_XP, CONDITIONS } from '../src/constants/gameData.js';
 import { REFERENCE_DATA } from '../src/constants/referenceData.js';
 import { CLASSES_DATA } from '../src/constants/classesData.js';
+import { RACES_DATA } from '../src/constants/racesData.js';
 import { rollDice, parseCR, safeText, getDeepStat, generateHomebrewSlug, formatDistanceUnits } from '../src/utils/helpers.js';
 import { calculateMonsterCR, CR_TABLE } from '../src/utils/crCalculator.js';
 import { calculateItemPower, RARITY_TABLE } from '../src/utils/itemCalculator.js';
@@ -16,6 +17,13 @@ import {
     getCasterSlotForLevel,
     getProfBonusForLevel
 } from '../src/utils/classCreatorUtils.js';
+import {
+    RACE_SIZE_CATEGORIES,
+    RACE_SPEED_PRESETS,
+    RACE_DARKVISION_PRESETS,
+    createDefaultRaceTraits,
+    buildHomebrewRaceData
+} from '../src/utils/raceCreatorUtils.js';
 import { executeDicePoolRoll, formatPoolFormula, DICE_TYPES } from '../src/utils/diceRoller.js';
 import { generateAdvancedLoot, generateEncounterLoot } from '../src/utils/lootGenerator.js';
 import { getMonsterEnvironments, ENVIRONMENTS_LIST } from '../src/utils/environmentMapper.js';
@@ -490,6 +498,70 @@ test('15. Polyhedral Dice Roller (Mixed Pools, Advantage & Disadvantage) Stress 
     assert.equal(mixedRoll.groups.length, 5);
     assert.equal(mixedRoll.allKeptRolls.length, 9);
     assert.ok(mixedRoll.total >= 12 && mixedRoll.total <= 83);
+});
+
+test('16. D&D 5.5e (SRD 2024) Races Data Completeness & Distance Conversion Stress Test', () => {
+    assert.equal(RACES_DATA.length, 10, 'Must contain all 10 official D&D 5.5e core species');
+
+    const ids = new Set();
+    for (const race of RACES_DATA) {
+        assert.ok(race.id && !ids.has(race.id), `Duplicate or missing race id: ${race.id}`);
+        ids.add(race.id);
+        assert.ok(race.name?.pt && race.name?.en, `Missing bilingual name for ${race.id}`);
+        assert.ok(race.tagline?.pt && race.tagline?.en, `Missing tagline for ${race.id}`);
+        assert.ok(race.creatureType?.pt && race.creatureType?.en, `Missing creatureType for ${race.id}`);
+        assert.ok(['Small', 'Medium', 'Medium or Small'].includes(race.sizeCategory), `Invalid sizeCategory for ${race.id}`);
+        assert.ok(race.size?.pt && race.size?.en, `Missing size description for ${race.id}`);
+        assert.ok(race.speed && formatDistanceUnits(race.speed, 'm').endsWith('m'), `Invalid speed for ${race.id}`);
+        assert.ok(race.lifespan?.pt && race.languages?.pt, `Missing lifespan/languages for ${race.id}`);
+        assert.ok(Array.isArray(race.traits) && race.traits.length >= 3, `Race ${race.id} should have at least 3 traits`);
+
+        for (const tr of race.traits) {
+            assert.ok(tr.name?.pt && tr.name?.en && tr.desc?.pt && tr.desc?.en, `Incomplete trait in ${race.id}`);
+        }
+        assert.ok(Array.isArray(race.lineages), `lineages must be array for ${race.id}`);
+        for (const lin of race.lineages) {
+            assert.ok(lin.name?.pt && lin.name?.en && lin.desc?.pt && lin.desc?.en, `Incomplete lineage in ${race.id}`);
+        }
+    }
+});
+
+test('17. Homebrew Race Creator & Edge-Case Builder Stress Test', () => {
+    assert.equal(RACE_SIZE_CATEGORIES.length, 3);
+    assert.ok(RACE_SPEED_PRESETS.length >= 4);
+    assert.ok(RACE_DARKVISION_PRESETS.length >= 3);
+    assert.equal(createDefaultRaceTraits('pt').length, 1);
+
+    const built = buildHomebrewRaceData({
+        name: 'Forjado Bélico',
+        tagline: 'Guardião arcano de aço e madeira viva.',
+        creatureType: 'Construto',
+        sizeCategory: 'Medium',
+        speed: '30 ft.',
+        darkvision: '60 ft.',
+        lifespan: 'Desconhecida',
+        languages: 'Comum e mais um idioma',
+        traits: [
+            { name: 'Proteção Integrada', level: 1, desc: '+1 na Classe de Armadura.' },
+            { name: 'Sobrecarga Arcana', level: 5, desc: 'Ganha +10 ft. de deslocamento por 1 minuto.' }
+        ],
+        lineages: [
+            { name: 'Colosso', summary: '+1 PV por nível', desc: 'Estrutura reforçada para linha de frente.' }
+        ]
+    }, null, generateHomebrewSlug);
+
+    assert.equal(built.isHomebrew, true);
+    assert.ok(built.id.startsWith('hb-race-'));
+    assert.equal(built.sizeCategory, 'Medium');
+    assert.equal(built.traits.length, 2);
+    assert.equal(built.traits[1].level, 5);
+    assert.equal(built.lineages.length, 1);
+
+    // Fallback safety on empty/invalid form
+    const emptyBuilt = buildHomebrewRaceData({ sizeCategory: 'InvalidSize', traits: [], lineages: [null, {}] });
+    assert.equal(emptyBuilt.sizeCategory, 'Medium');
+    assert.equal(emptyBuilt.traits.length, 1);
+    assert.equal(emptyBuilt.lineages.length, 0);
 });
 
 

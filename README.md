@@ -71,12 +71,12 @@ Acompanhe o que já foi feito e o que vem por aí. Sugestões são bem-vindas na
 - [x] Homebrew de magias
 - [x] Switch entre metros e pés
 - [x] Classes e Homebrew de classes
+- [x] Raças e Homebrew de raças
 
 ### 🚧 Em desenvolvimento
 
 - [ ] Criador de fichas de personagens e NPC
 - [ ] Rolador de dados integrado
-- [ ] Raças e homebrew de raças
 
 
 ### 📌 Planejado

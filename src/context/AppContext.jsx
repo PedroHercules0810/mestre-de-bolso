@@ -101,6 +101,26 @@ export const AppProvider = ({ children }) => {
       return [];
     }
   });
+  const [homebrewRaces, setHomebrewRaces] = useState(() => {
+    try {
+      const saved = localStorage.getItem('mestre_homebrew_races');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      console.error("Failed to load homebrew races", e);
+      return [];
+    }
+  });
+  const [compendiumRaces, setCompendiumRaces] = useState(() => {
+    try {
+      const saved = localStorage.getItem('mestre_compendium_races');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      console.error("Failed to load compendium races", e);
+      return [];
+    }
+  });
 
   useEffect(() => {
     try {
@@ -165,6 +185,22 @@ export const AppProvider = ({ children }) => {
       console.error("Failed to save compendium classes", e);
     }
   }, [compendiumClasses]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mestre_homebrew_races', JSON.stringify(homebrewRaces));
+    } catch (e) {
+      console.error("Failed to save homebrew races", e);
+    }
+  }, [homebrewRaces]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mestre_compendium_races', JSON.stringify(compendiumRaces));
+    } catch (e) {
+      console.error("Failed to save compendium races", e);
+    }
+  }, [compendiumRaces]);
   
   const [debugLogs, setDebugLogs] = useState(["[SISTEMA] Aguardando ações..."]);
   const t = DICTIONARY[lang];
@@ -603,6 +639,29 @@ export const AppProvider = ({ children }) => {
       return true;
   };
 
+  const sendHomebrewToRaces = (raceObj) => {
+      const toSave = { ...raceObj, isHomebrew: true };
+      setCompendiumRaces(prev => {
+          const exists = prev.some(r => r.id === toSave.id);
+          if (exists) {
+              return prev.map(r => r.id === toSave.id ? toSave : r);
+          }
+          return [...prev, toSave];
+      });
+      const raceName = typeof raceObj.name === 'object' ? (raceObj.name.pt || raceObj.name.en) : raceObj.name;
+      showToast(`${safeText(raceName)} ${t.sentToRacesToast}`);
+      return true;
+  };
+
+  const removeRaceFromCompendium = (raceId, raceName = "") => {
+      setCompendiumRaces(prev => prev.filter(r => r.id !== raceId));
+      if (raceName) {
+          const resolvedName = typeof raceName === 'object' ? (raceName.pt || raceName.en) : raceName;
+          showToast(`${safeText(resolvedName)} ${t.removedFromRacesToast}`);
+      }
+      return true;
+  };
+
   return (
     <AppContext.Provider value={{
       lang, setLang, unitSystem, setUnitSystem, t, monsters, items, spells, syncData, isSyncing, debugLogs, addLog,
@@ -615,6 +674,7 @@ export const AppProvider = ({ children }) => {
       homebrewItems, setHomebrewItems, sendHomebrewToItems, removeItemFromCompendium,
       homebrewSpells, setHomebrewSpells, sendHomebrewToGrimoire, removeSpellFromGrimoire,
       homebrewClasses, setHomebrewClasses, compendiumClasses, sendHomebrewToClasses, removeClassFromCompendium,
+      homebrewRaces, setHomebrewRaces, compendiumRaces, sendHomebrewToRaces, removeRaceFromCompendium,
       showToast
     }}>
       {children}

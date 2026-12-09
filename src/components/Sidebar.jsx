@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { 
   Skull, Book, Dices, Swords, Package, Search, Gem, Shield, 
-  BookOpen, Settings, RotateCcw, ScrollText, X, ArrowRight, Sparkles, Flame, Award 
+  BookOpen, Settings, RotateCcw, ScrollText, X, ArrowRight, Sparkles, Flame, Award, Users 
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 
 export const Sidebar = ({ isOpen, onClose, onNavigate, currentRoute, t, lang }) => {
     const { itemsTab, setItemsTab } = useAppContext();
-    const [expanded, setExpanded] = useState({ monsters: true, items: true, spells: true, classes: true, dm: true, system: true });
+    const [expanded, setExpanded] = useState({ monsters: true, items: true, spells: true, classes: true, races: true, dm: true, system: true });
 
     const toggleCategory = (cat) => setExpanded(prev => ({ ...prev, [cat]: !prev[cat] }));
 
@@ -43,6 +43,12 @@ export const Sidebar = ({ isOpen, onClose, onNavigate, currentRoute, t, lang }) 
             id: 'classes', label: t.classesMenu, icon: Award,
             sub: [
                 { id: 'classes', label: t.classesMenu, icon: Award }
+            ]
+        },
+        {
+            id: 'races', label: t.racesMenu, icon: Users,
+            sub: [
+                { id: 'races', label: t.racesMenu, icon: Users }
             ]
         },
         {
