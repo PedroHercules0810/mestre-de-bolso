@@ -258,3 +258,28 @@ export const deleteImageBlobFromDB = async (id) => {
     request.onerror = () => reject(request.error);
   });
 };
+
+export const clearAllDBStores = async () => {
+  const db = await initDB();
+  const storeNames = [
+    STORE_MONSTERS,
+    STORE_ITEMS,
+    STORE_SPELLS,
+    STORE_TRANSLATIONS,
+    STORE_BARD_AUDIO,
+    STORE_LIBRARY_DOCS,
+    STORE_GALLERY_IMAGES
+  ].filter(name => db.objectStoreNames.contains(name));
+
+  if (storeNames.length === 0) return true;
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(storeNames, 'readwrite');
+    storeNames.forEach(name => {
+      transaction.objectStore(name).clear();
+    });
+    transaction.oncomplete = () => resolve(true);
+    transaction.onerror = (e) => reject(e.target?.error || new Error('Failed to clear IndexedDB'));
+    transaction.onabort = (e) => reject(e.target?.error || new Error('IndexedDB clear aborted'));
+  });
+};

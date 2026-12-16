@@ -99,6 +99,15 @@ import {
     translateSkillsObject,
     translateCommaList
 } from '../src/utils/translators.js';
+import {
+    BACKUP_APP_ID,
+    BACKUP_CATEGORIES,
+    stripDangerousKeys,
+    createBackupPayload,
+    parseAndValidateBackup,
+    mergeRecordsByKey,
+    buildBackupFileName
+} from '../src/utils/backupUtils.js';
 
 test('1. DICTIONARY Parity & Integrity (EN vs PT)', () => {
     const enKeys = Object.keys(DICTIONARY.en);
@@ -1056,6 +1065,67 @@ test('24. Adversarial Security, Prototype-Key Safety, Recursion & Null-Injection
         hpRollsByLevel: null
     });
     assert.ok(nullSheet.maxHp >= 1 && nullSheet.currentHp >= 1);
+});
+
+test('25. Selective Homebrew Backup Export/Import, Merge & Prototype Pollution Security', () => {
+    assert.equal(BACKUP_CATEGORIES.length, 7);
+    assert.match(buildBackupFileName(new Date('2026-12-16T12:00:00Z')), /^mestre-de-bolso-backup-2026-12-16\.json$/);
+
+    const sources = {
+        homebrewMonsters: [{ slug: 'hb-dragao', name: 'Dragão Solar' }],
+        homebrewItems: [{ slug: 'hb-espada', name: 'Espada Lunar' }],
+        homebrewSpells: [{ slug: 'hb-lanca', name: 'Lança Astral' }],
+        homebrewClasses: [{ id: 'hb-class-1', name: { pt: 'Caçador' } }],
+        compendiumClasses: [{ id: 'hb-class-1', name: { pt: 'Caçador' } }],
+        homebrewRaces: [{ id: 'hb-race-1', name: { pt: 'Draconato Solar' } }],
+        compendiumRaces: [],
+        characters: [{ id: 'char-1', name: 'Kaelen' }],
+        campaigns: [{ id: 'camp-1', name: 'A Queda' }],
+        monsters: [{ slug: 'hb-dragao', name: 'Dragão Solar' }],
+        items: [],
+        spells: []
+    };
+
+    // Export ONLY monsters and classes (selective backup)
+    const payload = createBackupPayload(sources, ['homebrewMonsters', 'homebrewClasses']);
+    assert.equal(payload.app, BACKUP_APP_ID);
+    assert.deepEqual(Object.keys(payload.data).sort(), ['homebrewClasses', 'homebrewMonsters']);
+    assert.deepEqual(payload.published.bestiaryMonsterSlugs, ['hb-dragao']);
+    assert.deepEqual(payload.published.compendiumClassIds, ['hb-class-1']);
+
+    // Parse & validate round-trip JSON
+    const parsed = parseAndValidateBackup(JSON.stringify(payload));
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.totalItems, 2);
+    assert.equal(parsed.availableCategories.length, 2);
+
+    // Reject corrupted or wrong-app backups cleanly
+    assert.equal(parseAndValidateBackup('').ok, false);
+    assert.equal(parseAndValidateBackup('{not json').ok, false);
+    assert.equal(parseAndValidateBackup('[]').ok, false);
+    assert.equal(parseAndValidateBackup(JSON.stringify({ app: 'other-app', data: { characters: [] } })).ok, false);
+    assert.equal(parseAndValidateBackup(JSON.stringify({ app: BACKUP_APP_ID, data: {} })).ok, false);
+
+    // Prototype pollution stripping on untrusted JSON backup
+    const maliciousJson = '{"app":"mestre-de-bolso","data":{"homebrewMonsters":[{"slug":"m1","name":"Safe","__proto__":{"polluted":true},"constructor":{"bad":1}}]}}';
+    const safeParsed = parseAndValidateBackup(maliciousJson);
+    assert.equal(safeParsed.ok, true);
+    const importedMonster = safeParsed.backup.data.homebrewMonsters[0];
+    assert.equal(Object.prototype.hasOwnProperty.call(importedMonster, '__proto__'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(importedMonster, 'constructor'), false);
+    assert.equal(({}).polluted, undefined);
+    assert.equal(Object.prototype.hasOwnProperty.call(stripDangerousKeys({ ok: 1, prototype: 2 }), 'prototype'), false);
+
+    // Merge preserves unrelated local records and updates collisions by key
+    const merged = mergeRecordsByKey(
+        [{ slug: 'local-only', name: 'Local' }, { slug: 'hb-dragao', name: 'Old' }],
+        [{ slug: 'hb-dragao', name: 'Updated' }, { slug: 'new-mob', name: 'New' }],
+        'slug'
+    );
+    assert.equal(merged.length, 3);
+    assert.equal(merged.find(m => m.slug === 'hb-dragao').name, 'Updated');
+    assert.ok(merged.some(m => m.slug === 'local-only'));
+    assert.ok(merged.some(m => m.slug === 'new-mob'));
 });
 
 

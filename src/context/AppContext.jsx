@@ -1,13 +1,14 @@
 import React, { useState, useEffect, createContext, useContext } from 'react';
 import { DICTIONARY } from '../constants/dictionary';
 import { XP_BUDGET_5E } from '../constants/gameData';
-import { STORE_MONSTERS, STORE_ITEMS, STORE_SPELLS, saveDataToDB, getAllDataFromDB, deleteDataFromDB } from '../services/db';
+import { STORE_MONSTERS, STORE_ITEMS, STORE_SPELLS, saveDataToDB, getAllDataFromDB, deleteDataFromDB, clearAllDBStores } from '../services/db';
 import { initTranslationCache } from '../services/translatorService';
 import { safeText, getDeepStat } from '../utils/helpers';
 import { translateName } from '../utils/translators';
 import { getMonsterEnvironments } from '../utils/environmentMapper';
 import { generateEncounterLoot } from '../utils/lootGenerator';
 import { addLinkToImage, removeLinkFromImage } from '../utils/galleryUtils';
+import { createBackupPayload, mergeRecordsByKey } from '../utils/backupUtils';
 
 export const AppContext = createContext();
 
@@ -859,6 +860,141 @@ export const AppProvider = ({ children }) => {
       }
   };
 
+  const buildAppBackup = (selectedCategoryIds) => {
+      return createBackupPayload({
+          homebrewMonsters,
+          homebrewItems,
+          homebrewSpells,
+          homebrewClasses,
+          compendiumClasses,
+          homebrewRaces,
+          compendiumRaces,
+          characters,
+          campaigns,
+          monsters,
+          items,
+          spells
+      }, selectedCategoryIds);
+  };
+
+  const importBackupData = async (parsedBackup, selectedCategoryIds, mode = 'merge') => {
+      if (!parsedBackup?.data || !Array.isArray(selectedCategoryIds) || selectedCategoryIds.length === 0) {
+          return 0;
+      }
+      const selectedSet = new Set(selectedCategoryIds);
+      const isReplace = mode === 'replace';
+      const pub = parsedBackup.published || {};
+      let importedCount = 0;
+      let dbTouched = false;
+
+      if (selectedSet.has('homebrewMonsters') && Array.isArray(parsedBackup.data.homebrewMonsters)) {
+          const incoming = parsedBackup.data.homebrewMonsters;
+          importedCount += incoming.length;
+          setHomebrewMonsters(prev => (isReplace ? incoming : mergeRecordsByKey(prev, incoming, 'slug')));
+
+          const pubSlugs = new Set(pub.bestiaryMonsterSlugs || []);
+          const toPublish = incoming.filter(m => m?.slug && pubSlugs.has(m.slug)).map(m => ({ ...m, isHomebrew: true }));
+          if (toPublish.length > 0) {
+              try {
+                  await saveDataToDB(STORE_MONSTERS, toPublish);
+                  dbTouched = true;
+              } catch (e) { console.error('Backup monster DB sync failed', e); }
+          }
+      }
+
+      if (selectedSet.has('homebrewItems') && Array.isArray(parsedBackup.data.homebrewItems)) {
+          const incoming = parsedBackup.data.homebrewItems;
+          importedCount += incoming.length;
+          setHomebrewItems(prev => (isReplace ? incoming : mergeRecordsByKey(prev, incoming, 'slug')));
+
+          const pubSlugs = new Set(pub.compendiumItemSlugs || []);
+          const toPublish = incoming.filter(i => i?.slug && pubSlugs.has(i.slug)).map(i => ({ ...i, isHomebrew: true }));
+          if (toPublish.length > 0) {
+              try {
+                  await saveDataToDB(STORE_ITEMS, toPublish);
+                  dbTouched = true;
+              } catch (e) { console.error('Backup item DB sync failed', e); }
+          }
+      }
+
+      if (selectedSet.has('homebrewSpells') && Array.isArray(parsedBackup.data.homebrewSpells)) {
+          const incoming = parsedBackup.data.homebrewSpells;
+          importedCount += incoming.length;
+          setHomebrewSpells(prev => (isReplace ? incoming : mergeRecordsByKey(prev, incoming, 'slug')));
+
+          const pubSlugs = new Set(pub.grimoireSpellSlugs || []);
+          const toPublish = incoming.filter(s => s?.slug && pubSlugs.has(s.slug)).map(s => ({ ...s, isHomebrew: true }));
+          if (toPublish.length > 0) {
+              try {
+                  await saveDataToDB(STORE_SPELLS, toPublish);
+                  dbTouched = true;
+              } catch (e) { console.error('Backup spell DB sync failed', e); }
+          }
+      }
+
+      if (selectedSet.has('homebrewClasses') && Array.isArray(parsedBackup.data.homebrewClasses)) {
+          const incoming = parsedBackup.data.homebrewClasses;
+          importedCount += incoming.length;
+          setHomebrewClasses(prev => (isReplace ? incoming : mergeRecordsByKey(prev, incoming, 'id')));
+
+          const pubIds = new Set(pub.compendiumClassIds || []);
+          const toPublish = incoming.filter(c => c?.id && pubIds.has(c.id)).map(c => ({ ...c, isHomebrew: true }));
+          if (isReplace) {
+              setCompendiumClasses(toPublish);
+          } else if (toPublish.length > 0) {
+              setCompendiumClasses(prev => mergeRecordsByKey(prev, toPublish, 'id'));
+          }
+      }
+
+      if (selectedSet.has('homebrewRaces') && Array.isArray(parsedBackup.data.homebrewRaces)) {
+          const incoming = parsedBackup.data.homebrewRaces;
+          importedCount += incoming.length;
+          setHomebrewRaces(prev => (isReplace ? incoming : mergeRecordsByKey(prev, incoming, 'id')));
+
+          const pubIds = new Set(pub.compendiumRaceIds || []);
+          const toPublish = incoming.filter(r => r?.id && pubIds.has(r.id)).map(r => ({ ...r, isHomebrew: true }));
+          if (isReplace) {
+              setCompendiumRaces(toPublish);
+          } else if (toPublish.length > 0) {
+              setCompendiumRaces(prev => mergeRecordsByKey(prev, toPublish, 'id'));
+          }
+      }
+
+      if (selectedSet.has('characters') && Array.isArray(parsedBackup.data.characters)) {
+          const incoming = parsedBackup.data.characters;
+          importedCount += incoming.length;
+          setCharacters(prev => (isReplace ? incoming : mergeRecordsByKey(prev, incoming, 'id')));
+      }
+
+      if (selectedSet.has('campaigns') && Array.isArray(parsedBackup.data.campaigns)) {
+          const incoming = parsedBackup.data.campaigns;
+          importedCount += incoming.length;
+          setCampaigns(prev => (isReplace ? incoming : mergeRecordsByKey(prev, incoming, 'id')));
+      }
+
+      if (dbTouched) {
+          await loadCache();
+      }
+
+      return importedCount;
+  };
+
+  const resetEntireApp = async () => {
+      try {
+          await clearAllDBStores();
+      } catch (e) {
+          console.error('Error clearing IndexedDB during reset:', e);
+      }
+      try {
+          localStorage.clear();
+      } catch (e) {
+          console.error('Error clearing localStorage during reset:', e);
+      }
+      if (typeof window !== 'undefined' && window.location) {
+          window.location.reload();
+      }
+  };
+
   return (
     <AppContext.Provider value={{
       lang, setLang, unitSystem, setUnitSystem, t, monsters, items, spells, syncData, isSyncing, debugLogs, addLog,
@@ -883,6 +1019,7 @@ export const AppProvider = ({ children }) => {
       galleryTags, setGalleryTags,
       galleryImages, setGalleryImages,
       linkImageToEntity, unlinkImageFromEntity,
+      buildAppBackup, importBackupData, resetEntireApp,
       showToast
     }}>
       {children}
