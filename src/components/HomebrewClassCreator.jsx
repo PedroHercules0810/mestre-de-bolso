@@ -121,8 +121,8 @@ export const ClassFullPreviewCard = ({ classObj, lang }) => {
             </div>
 
             {/* Tabela de Progressão Completa (1 ao 20) */}
-            <div className="bg-[#35313B] rounded-2xl border-2 border-[#FF1457]/40 overflow-hidden shadow-lg">
-                <div className="p-3 bg-gradient-to-r from-[#613C4C] to-[#35313B] flex items-center gap-2">
+            <div className="bg-[#28292F] rounded-2xl border border-white/[0.1] overflow-hidden">
+                <div className="p-3 bg-[#31323A] flex items-center gap-2">
                     <Table size={15} className="text-[#FF1457]" />
                     <span className="text-xs font-black uppercase tracking-wider text-white">
                         {lang === 'pt'
@@ -512,10 +512,10 @@ export const HomebrewClassCreator = () => {
                                             key={die}
                                             type="button"
                                             onClick={() => updateClassField('hitDie', die)}
-                                            className={`py-2.5 rounded-xl font-black text-sm border transition-all ${
+                                            className={`min-h-[44px] py-2.5 rounded-xl font-bold text-sm border transition-colors cursor-pointer ${
                                                 active
-                                                    ? 'bg-gradient-to-br from-[#FF1457] to-[#613C4C] border-[#FF1457] text-white shadow-lg shadow-[#FF1457]/25'
-                                                    : 'bg-[#2B2C30] border-[#453745] text-gray-400 hover:text-white'
+                                                    ? 'bg-[#FF1457] border-[#FF1457] text-white'
+                                                    : 'bg-[#1E1F23] border-white/[0.08] text-gray-400 hover:text-white'
                                             }`}
                                         >
                                             1{die}
@@ -824,7 +824,7 @@ export const HomebrewClassCreator = () => {
                         <button
                             type="button"
                             onClick={(e) => handleSaveHomebrewClass(e, true)}
-                            className="flex-1 bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-90 text-white font-black py-3.5 rounded-xl shadow-lg shadow-[#FF1457]/30 flex items-center justify-center gap-2 text-xs transition-all"
+                            className="flex-1 min-h-[44px] bg-[#FF1457] hover:bg-[#e5124e] text-white font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs transition-colors active:scale-[0.99] cursor-pointer"
                         >
                             <Award size={16} /> {t.save} & {t.sendToClasses}
                         </button>

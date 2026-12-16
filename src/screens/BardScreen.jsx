@@ -62,6 +62,8 @@ export const BardScreen = () => {
 
     // Estado de reprodução multi-faixa
     const audioMapRef = useRef({}); // { [trackId]: { audio, url } }
+    const loadingIdsRef = useRef(new Set());
+    const mountedRef = useRef(true);
     const [playbackState, setPlaybackState] = useState({}); // { [trackId]: { playing, currentTime, duration, loading } }
 
     // Modal de Upload
@@ -96,8 +98,12 @@ export const BardScreen = () => {
 
     // Limpa todas as instâncias de áudio e ObjectURLs ao sair da aba Bardo
     useEffect(() => {
+        mountedRef.current = true;
         const mapRef = audioMapRef;
+        const loadRef = loadingIdsRef;
         return () => {
+            mountedRef.current = false;
+            loadRef.current.clear();
             Object.values(mapRef.current).forEach(entry => {
                 if (entry?.audio) {
                     try {
@@ -155,6 +161,10 @@ export const BardScreen = () => {
             return;
         }
 
+        // Evita condição de corrida ao clicar 2x rápido antes do Blob carregar
+        if (loadingIdsRef.current.has(track.id)) return;
+        loadingIdsRef.current.add(track.id);
+
         setPlaybackState(prev => ({
             ...prev,
             [track.id]: { playing: false, currentTime: 0, duration: track.duration || 0, loading: true }
@@ -162,6 +172,7 @@ export const BardScreen = () => {
 
         try {
             const record = await getAudioBlobFromDB(track.id);
+            if (!mountedRef.current) return;
             if (!record?.blob) {
                 setPlaybackState(prev => {
                     const next = { ...prev };
@@ -178,6 +189,7 @@ export const BardScreen = () => {
             audio.volume = Number.isFinite(Number(track.volume)) ? Math.max(0, Math.min(1, Number(track.volume))) : 0.85;
 
             audio.addEventListener('play', () => {
+                if (!mountedRef.current) return;
                 setPlaybackState(prev => ({
                     ...prev,
                     [track.id]: {
@@ -190,6 +202,7 @@ export const BardScreen = () => {
             });
 
             audio.addEventListener('pause', () => {
+                if (!mountedRef.current) return;
                 setPlaybackState(prev => {
                     if (!prev[track.id]) return prev;
                     return {
@@ -200,6 +213,7 @@ export const BardScreen = () => {
             });
 
             audio.addEventListener('ended', () => {
+                if (!mountedRef.current) return;
                 setPlaybackState(prev => {
                     if (!prev[track.id]) return prev;
                     return {
@@ -210,6 +224,7 @@ export const BardScreen = () => {
             });
 
             audio.addEventListener('timeupdate', () => {
+                if (!mountedRef.current) return;
                 setPlaybackState(prev => {
                     if (!prev[track.id]) return prev;
                     return {
@@ -228,7 +243,9 @@ export const BardScreen = () => {
         } catch (err) {
             console.error('Error playing bard track:', err);
             stopAndReleaseTrack(track.id);
-            showToast(t.bardAudioLoadError);
+            if (mountedRef.current) showToast(t.bardAudioLoadError);
+        } finally {
+            loadingIdsRef.current.delete(track.id);
         }
     };
 
@@ -293,10 +310,11 @@ export const BardScreen = () => {
         if (pendingFiles.length === 0 || isSavingUpload) return;
 
         setIsSavingUpload(true);
+        const createdTracks = [];
         try {
-            const createdTracks = [];
             for (let i = 0; i < pendingFiles.length; i++) {
                 const file = pendingFiles[i];
+                if (!file || file.size === 0) continue;
                 const duration = await readAudioDuration(file);
                 const trackName = pendingFiles.length === 1 && uploadName.trim()
                     ? uploadName.trim()
@@ -321,18 +339,31 @@ export const BardScreen = () => {
                 createdTracks.push(trackMeta);
             }
 
-            setBardTracks(prev => [...createdTracks, ...prev]);
+            if (createdTracks.length > 0) {
+                setBardTracks(prev => [...createdTracks, ...prev]);
+            }
             setShowUploadModal(false);
             setPendingFiles([]);
             setUploadName('');
             showToast(
                 createdTracks.length > 1
                     ? (lang === 'pt' ? `${createdTracks.length} áudios salvos no Bardo!` : `${createdTracks.length} audio files saved!`)
-                    : t.bardAudioSavedToast
+                    : createdTracks.length === 1
+                        ? t.bardAudioSavedToast
+                        : (lang === 'pt' ? 'Nenhum arquivo de áudio válido selecionado.' : 'No valid audio file selected.')
             );
         } catch (err) {
             console.error('Error saving bard audio:', err);
-            showToast(lang === 'pt' ? 'Erro ao salvar áudio no aparelho.' : 'Failed to save audio on device.');
+            // Preserva faixas já gravadas no IndexedDB para não criar blobs órfãos
+            if (createdTracks.length > 0) {
+                setBardTracks(prev => [...createdTracks, ...prev]);
+            }
+            const isQuota = err?.name === 'QuotaExceededError';
+            showToast(
+                isQuota
+                    ? (lang === 'pt' ? 'Armazenamento cheio no dispositivo.' : 'Device storage is full.')
+                    : (lang === 'pt' ? 'Erro ao salvar áudio no aparelho.' : 'Failed to save audio on device.')
+            );
         } finally {
             setIsSavingUpload(false);
         }
@@ -473,7 +504,7 @@ export const BardScreen = () => {
                 <button
                     type="button"
                     onClick={openUploadModal}
-                    className="w-full min-h-[48px] bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-95 text-white font-black py-3.5 px-4 rounded-2xl shadow-lg shadow-[#FF1457]/25 flex items-center justify-center gap-2 text-sm uppercase cursor-pointer"
+                    className="w-full min-h-[48px] bg-[#FF1457] hover:bg-[#e5124e] active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 text-sm transition-all cursor-pointer"
                 >
                     <Upload size={18} /> {t.bardUploadAudio}
                 </button>
@@ -498,7 +529,7 @@ export const BardScreen = () => {
 
             {/* Mini-Mixer: Tocando Agora (mantém controle mesmo trocando pasta/filtro!) */}
             {activePlayingTracks.length > 0 && (
-                <div className="bg-gradient-to-br from-[#613C4C] via-[#35313B] to-[#2B2C30] p-3.5 rounded-2xl border border-[#FF1457]/60 shadow-xl space-y-2.5">
+                <div className="bg-[#28292F] p-3.5 rounded-2xl border border-[#FF1457]/45 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-black uppercase text-[#FF1457] flex items-center gap-1.5">
                             <Music size={14} className="animate-pulse" /> {t.bardPlayingNow} ({activePlayingTracks.length})
@@ -1019,7 +1050,7 @@ export const BardScreen = () => {
                             <button
                                 type="submit"
                                 disabled={pendingFiles.length === 0 || isSavingUpload}
-                                className="flex-1 min-h-[44px] bg-gradient-to-r from-[#FF1457] to-[#613C4C] disabled:opacity-50 text-white font-black rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                                className="flex-1 min-h-[44px] bg-[#FF1457] hover:bg-[#e5124e] disabled:opacity-50 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                             >
                                 {isSavingUpload ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
                                 {t.save}

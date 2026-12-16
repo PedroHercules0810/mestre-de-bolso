@@ -31,9 +31,11 @@ export const CatalogSearchPicker = ({
 
     const isAlreadySelected = (slug, displayName) => {
         const normDisplay = normalizeForSearch(displayName);
-        return (selectedList || []).some(entry =>
-            (slug && entry.slug && entry.slug === slug) ||
-            normalizeForSearch(entry.name) === normDisplay
+        return (Array.isArray(selectedList) ? selectedList : []).some(entry =>
+            entry && (
+                (slug && entry.slug && entry.slug === slug) ||
+                normalizeForSearch(entry.name) === normDisplay
+            )
         );
     };
 

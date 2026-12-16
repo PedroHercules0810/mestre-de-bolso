@@ -387,9 +387,10 @@ export const CharacterWizard = ({ editingChar = null, onSave, onCancel }) => {
 
         // Preserva HP atual / slots gastos ao editar uma ficha existente
         if (editingChar) {
-            sheet.currentHp = Math.min(sheet.maxHp, editingChar.currentHp ?? sheet.maxHp);
-            sheet.tempHp = editingChar.tempHp || 0;
-            sheet.usedSpellSlots = editingChar.usedSpellSlots || {};
+            const prevHp = parseInt(editingChar.currentHp ?? sheet.maxHp, 10);
+            sheet.currentHp = Math.max(0, Math.min(sheet.maxHp, Number.isNaN(prevHp) ? sheet.maxHp : prevHp));
+            sheet.tempHp = Math.max(0, parseInt(editingChar.tempHp, 10) || 0);
+            sheet.usedSpellSlots = editingChar.usedSpellSlots && typeof editingChar.usedSpellSlots === 'object' ? { ...editingChar.usedSpellSlots } : {};
             sheet.createdAt = editingChar.createdAt || sheet.createdAt;
         }
 
@@ -599,8 +600,8 @@ export const CharacterWizard = ({ editingChar = null, onSave, onCancel }) => {
                                         onClick={() => handleSelectRace(race)}
                                         className={`min-h-[52px] p-2.5 rounded-xl border text-left transition-colors cursor-pointer flex flex-col justify-between ${
                                             active
-                                                ? 'bg-gradient-to-br from-[#FF1457] to-[#613C4C] border-[#FF1457] text-white shadow'
-                                                : 'bg-[#2B2C30] border-[#453745] text-gray-300 hover:border-[#FF1457]/50 hover:text-white'
+                                                ? 'bg-[#FF1457] border-[#FF1457] text-white'
+                                                : 'bg-[#1E1F23] border-white/[0.08] text-gray-300 hover:border-white/20 hover:text-white'
                                         }`}
                                     >
                                         <div className="flex items-center justify-between gap-1 w-full">
@@ -717,8 +718,8 @@ export const CharacterWizard = ({ editingChar = null, onSave, onCancel }) => {
                                         onClick={() => handleSelectClass(cls)}
                                         className={`min-h-[52px] p-2.5 rounded-xl border text-left transition-colors cursor-pointer flex flex-col justify-between ${
                                             active
-                                                ? 'bg-gradient-to-br from-[#FF1457] to-[#613C4C] border-[#FF1457] text-white shadow'
-                                                : 'bg-[#2B2C30] border-[#453745] text-gray-300 hover:border-[#FF1457]/50 hover:text-white'
+                                                ? 'bg-[#FF1457] border-[#FF1457] text-white'
+                                                : 'bg-[#1E1F23] border-white/[0.08] text-gray-300 hover:border-white/20 hover:text-white'
                                         }`}
                                     >
                                         <div className="flex items-center justify-between gap-1 w-full">
@@ -904,7 +905,7 @@ export const CharacterWizard = ({ editingChar = null, onSave, onCancel }) => {
                                 <button
                                     type="button"
                                     onClick={handleRollFullPool}
-                                    className="w-full min-h-[44px] bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-90 text-white font-black py-2.5 px-4 rounded-xl shadow flex items-center justify-center gap-2 text-xs uppercase cursor-pointer"
+                                    className="w-full min-h-[44px] bg-[#FF1457] hover:bg-[#e5124e] text-white font-semibold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 text-xs transition-colors active:scale-[0.99] cursor-pointer"
                                 >
                                     <Dices size={16} /> {t.rollAll4d6}
                                 </button>
@@ -1082,7 +1083,7 @@ export const CharacterWizard = ({ editingChar = null, onSave, onCancel }) => {
             {step === 4 && (
                 <div className="space-y-3">
                     {/* Cartão de Revisão de Combate (PV, CA, Iniciativa, Prof.) */}
-                    <div className="bg-gradient-to-br from-[#613C4C] via-[#35313B] to-[#2B2C30] p-4 rounded-2xl border border-[#FF1457]/50 space-y-3">
+                    <div className="bg-[#28292F] p-4 rounded-2xl border border-white/[0.1] space-y-3">
                         <div className="flex items-start justify-between gap-2 border-b border-[#453745] pb-2.5">
                             <div>
                                 <h3 className="text-lg font-black text-white leading-tight">
@@ -1248,7 +1249,7 @@ export const CharacterWizard = ({ editingChar = null, onSave, onCancel }) => {
                     <button
                         type="button"
                         onClick={handleNextStep}
-                        className="flex-1 min-h-[48px] bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-95 text-white font-black py-3 rounded-xl shadow-lg shadow-[#FF1457]/30 flex items-center justify-center gap-1.5 text-xs uppercase cursor-pointer"
+                        className="flex-1 min-h-[48px] bg-[#FF1457] hover:bg-[#e5124e] text-white font-semibold py-3 rounded-xl flex items-center justify-center gap-1.5 text-sm transition-colors active:scale-[0.99] cursor-pointer"
                     >
                         {lang === 'pt' ? 'Próxima Fase' : 'Next Step'} <ArrowRight size={16} />
                     </button>
@@ -1256,7 +1257,7 @@ export const CharacterWizard = ({ editingChar = null, onSave, onCancel }) => {
                     <button
                         type="button"
                         onClick={handleFinish}
-                        className="flex-1 min-h-[48px] bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-95 text-white font-black py-3 rounded-xl shadow-lg shadow-[#FF1457]/30 flex items-center justify-center gap-1.5 text-xs uppercase cursor-pointer"
+                        className="flex-1 min-h-[48px] bg-[#FF1457] hover:bg-[#e5124e] text-white font-semibold py-3 rounded-xl flex items-center justify-center gap-1.5 text-sm transition-colors active:scale-[0.99] cursor-pointer"
                     >
                         <Check size={17} /> {t.save}
                     </button>

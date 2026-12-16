@@ -874,7 +874,7 @@ export const SPELL_NAMES_DICT = {
     "seeming": "Similaridade",
     "sending": "Enviar Mensagem",
     "sequester": "Isolamento",
-    "shapechange": " Metamorfose",
+    "shapechange": "Metamorfose",
     "shatter": "Despedaçar",
     "shield": "Escudo Arcano",
     "shield of faith": "Escudo da Fé",
@@ -943,11 +943,13 @@ export const SPELL_NAMES_DICT = {
     "zone of truth": "Zona da Verdade"
 };
 
+const hasOwn = (obj, key) => Boolean(obj && Object.prototype.hasOwnProperty.call(obj, key));
+
 export const translateSpellName = (name, lang) => {
     if (lang !== 'pt' || !name) return name;
     const raw = String(name).trim();
     const lower = raw.toLowerCase();
-    if (SPELL_NAMES_DICT[lower]) return SPELL_NAMES_DICT[lower].trim();
+    if (hasOwn(SPELL_NAMES_DICT, lower)) return SPELL_NAMES_DICT[lower].trim();
     return translateName(raw, 'pt');
 };
 
@@ -966,8 +968,9 @@ const DRAGON_COLORS = {
 };
 
 // --- Tradutor Inteligente de Nomes (Monstros, Itens, Ações) ---
-export const translateName = (name, lang) => {
+export const translateName = (name, lang, depth = 0) => {
     if (lang !== 'pt' || !name) return name;
+    if (depth > 5) return String(name).trim();
 
     const raw = String(name).trim();
     const lowerName = raw.toLowerCase();
@@ -979,10 +982,10 @@ export const translateName = (name, lang) => {
     }
 
     // 2. Match Exato no Dicionário Oficial (Monstros/Itens e Magias)
-    if (EXACT_NAMES_DICT[lowerName]) {
+    if (hasOwn(EXACT_NAMES_DICT, lowerName)) {
         return EXACT_NAMES_DICT[lowerName];
     }
-    if (SPELL_NAMES_DICT[lowerName]) {
+    if (hasOwn(SPELL_NAMES_DICT, lowerName)) {
         return SPELL_NAMES_DICT[lowerName].trim();
     }
 
@@ -1012,16 +1015,16 @@ export const translateName = (name, lang) => {
     const giantMatch = lowerName.match(/^giant\s+(.+)$/i);
     if (giantMatch) {
         const inner = giantMatch[1].toLowerCase();
-        const innerTranslated = EXACT_NAMES_DICT[inner] || translateName(giantMatch[1], 'pt');
+        const innerTranslated = hasOwn(EXACT_NAMES_DICT, inner) ? EXACT_NAMES_DICT[inner] : translateName(giantMatch[1], 'pt', depth + 1);
         return `${innerTranslated} Gigante`;
     }
 
-    const awakenedMatch = lowerName.match(/^awakened\s+(shrub|tree|.*)/i);
+    const awakenedMatch = lowerName.match(/^awakened\s+(shrub|tree|.+)/i);
     if (awakenedMatch) {
         const nounMap = { shrub: "Arbusto Desperto", tree: "Árvore Desperta" };
         const sub = awakenedMatch[1].toLowerCase();
-        if (nounMap[sub]) return nounMap[sub];
-        return `${translateName(awakenedMatch[1], 'pt')} Desperto(a)`;
+        if (hasOwn(nounMap, sub)) return nounMap[sub];
+        return `${translateName(awakenedMatch[1], 'pt', depth + 1)} Desperto(a)`;
     }
 
     // Golens e Elementais
@@ -1248,18 +1251,19 @@ const TERM_DICT = {
     "wizard": "Mago", "artificer": "Artífice"
 };
 
-export const translateTerm = (text, lang) => {
+export const translateTerm = (text, lang, depth = 0) => {
     if (lang !== 'pt' || !text) return text;
+    if (depth > 5) return String(text).trim();
     const raw = String(text).trim();
     const term = raw.toLowerCase();
 
-    if (TERM_DICT[term]) return TERM_DICT[term];
-    if (EXACT_NAMES_DICT[term]) return EXACT_NAMES_DICT[term];
+    if (hasOwn(TERM_DICT, term)) return TERM_DICT[term];
+    if (hasOwn(EXACT_NAMES_DICT, term)) return EXACT_NAMES_DICT[term];
 
     // Trata termos com sufixos entre parênteses, ex: "Legendary Resistance (3/Day)" ou "Humanoid (Any Race)"
     const parenMatch = raw.match(/^([^(]+)\s*\(([^)]+)\)$/);
     if (parenMatch) {
-        const base = translateTerm(parenMatch[1].trim(), 'pt');
+        const base = translateTerm(parenMatch[1].trim(), 'pt', depth + 1);
         let inner = parenMatch[2].trim();
         inner = inner
             .replace(/(\d+)\/Day/gi, '$1/Dia')
@@ -1272,7 +1276,7 @@ export const translateTerm = (text, lang) => {
         return `${base} (${inner})`;
     }
 
-    return translateName(raw, 'pt');
+    return translateName(raw, 'pt', depth + 1);
 };
 
 // --- Tradutor Determinístico de Textos Mecânicos de D&D 5e / SRD 2024 ---
@@ -1386,10 +1390,13 @@ export const translateSavesObject = (savingThrows, lang) => {
     return Object.entries(savingThrows)
         .filter(([, val]) => val !== null && val !== undefined)
         .map(([k, val]) => {
+            const lk = k.toLowerCase();
             const label = lang === 'pt'
-                ? (saveLabelsPt[k.toLowerCase()] || k.substring(0, 3).toUpperCase())
+                ? (hasOwn(saveLabelsPt, lk) ? saveLabelsPt[lk] : k.substring(0, 3).toUpperCase())
                 : k.substring(0, 3).toUpperCase();
-            return `${label} ${val >= 0 ? `+${val}` : val}`;
+            const num = parseInt(val, 10);
+            const formatted = !Number.isNaN(num) ? (num >= 0 ? `+${num}` : `${num}`) : String(val);
+            return `${label} ${formatted}`;
         })
         .join(', ');
 };
@@ -1401,7 +1408,9 @@ export const translateSkillsObject = (skillBonuses, lang) => {
         .map(([k, val]) => {
             const cleanKey = k.replace(/_/g, ' ');
             const skillName = lang === 'pt' ? translateTerm(cleanKey, 'pt') : cleanKey;
-            return `${skillName} ${val >= 0 ? `+${val}` : val}`;
+            const num = parseInt(val, 10);
+            const formatted = !Number.isNaN(num) ? (num >= 0 ? `+${num}` : `${num}`) : String(val);
+            return `${skillName} ${formatted}`;
         })
         .join(', ');
 };
@@ -1415,7 +1424,7 @@ export const translateCommaList = (text, lang) => {
             const trimmed = part.trim();
             if (!trimmed) return '';
             const lower = trimmed.toLowerCase();
-            if (TERM_DICT[lower]) return TERM_DICT[lower];
+            if (hasOwn(TERM_DICT, lower)) return TERM_DICT[lower];
             return trimmed
                 .replace(/\bnonmagical attacks\b/gi, 'ataques não-mágicos')
                 .replace(/\bthat aren't silvered\b/gi, 'que não sejam prateados')

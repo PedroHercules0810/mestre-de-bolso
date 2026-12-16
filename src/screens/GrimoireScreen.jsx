@@ -245,7 +245,7 @@ export const GrimoireScreen = () => {
                     <button
                         onClick={() => syncData('spells')}
                         disabled={isSyncing}
-                        className="bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-90 text-white font-black py-3 px-6 rounded-xl shadow-lg inline-flex items-center gap-2 text-xs transition-all"
+                        className="bg-[#FF1457] hover:bg-[#e5124e] text-white font-semibold py-3 px-6 rounded-xl inline-flex items-center gap-2 text-xs transition-colors active:scale-[0.99] cursor-pointer"
                     >
                         {isSyncing ? <RotateCcw size={16} className="animate-spin" /> : <Download size={16} />}
                         {isSyncing ? t.syncing : t.syncSpells}
@@ -268,7 +268,7 @@ export const GrimoireScreen = () => {
                                 <button
                                     type="button"
                                     onClick={() => toggleLevelSection(level)}
-                                    className="w-full p-3.5 bg-gradient-to-r from-[#35313B] to-[#453745]/80 hover:from-[#453745] hover:to-[#613C4C]/60 flex items-center justify-between transition-colors text-left"
+                                    className="w-full p-3.5 bg-[#28292F] hover:bg-[#31323A] flex items-center justify-between transition-colors text-left cursor-pointer"
                                 >
                                     <div className="flex items-center gap-2.5">
                                         <span className="w-7 h-7 rounded-lg bg-[#2B2C30] border border-[#FF1457]/40 flex items-center justify-center font-black text-xs text-[#FF1457]">

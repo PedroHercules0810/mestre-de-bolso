@@ -343,10 +343,31 @@ export const AppProvider = ({ children }) => {
     setIsSyncing(true);
     let totalSaved = 0;
     const MAX_PAGES = 100;
+    const FETCH_TIMEOUT_MS = 25000;
+
+    const isSafeOpen5eUrl = (candidate) => {
+        if (!candidate || typeof candidate !== 'string') return false;
+        try {
+            const parsed = new URL(candidate);
+            return parsed.protocol === 'https:' && parsed.hostname === 'api.open5e.com';
+        } catch {
+            return false;
+        }
+    };
     
     const fetchPageAndSave = async (fetchUrl, storeName, categoryTag = null) => {
+        if (!isSafeOpen5eUrl(fetchUrl)) {
+            throw new Error('URL de sincronização bloqueada por segurança.');
+        }
         addLog(`Baixando...`);
-        const response = await fetch(fetchUrl);
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS) : null;
+        let response;
+        try {
+            response = await fetch(fetchUrl, controller ? { signal: controller.signal } : undefined);
+        } finally {
+            if (timer) clearTimeout(timer);
+        }
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         const data = await response.json();
         
@@ -359,7 +380,8 @@ export const AppProvider = ({ children }) => {
             totalSaved += savedCount;
             addLog(`Sucesso: ${totalSaved} registros salvos.`);
         }
-        return data?.next || null;
+        const nextUrl = data?.next || null;
+        return nextUrl && isSafeOpen5eUrl(nextUrl) ? nextUrl : null;
     };
 
     const runPaginatedSync = async (initialUrl, storeName, categoryTag = null) => {
@@ -402,6 +424,7 @@ export const AppProvider = ({ children }) => {
     setEncounterError(null);
     if (monsters.length === 0) {
         addLog("ERRO: O Cache de monstros está vazio.");
+        setEncounterError("noMonsters");
         return false;
     }
 
@@ -511,15 +534,20 @@ export const AppProvider = ({ children }) => {
     setEncounter(prev => {
         const current = prev || { budget: 0, totalXP: 0, monsters: [], loot: null };
         const existingIdx = current.monsters.findIndex(m => m.slug === monster.slug);
-        const newMonsters = current.monsters.map((m, idx) =>
-            idx === existingIdx ? { ...m, count: Math.min(100, (Number(m.count) || 1) + 1) } : { ...m }
-        );
+        let actualDelta = 1;
+        const newMonsters = current.monsters.map((m, idx) => {
+            if (idx !== existingIdx) return { ...m };
+            const prevCount = Number(m.count) || 1;
+            const nextCount = Math.min(100, prevCount + 1);
+            actualDelta = nextCount - prevCount;
+            return { ...m, count: nextCount };
+        });
         
         if (existingIdx < 0) {
             newMonsters.push({ ...monster, xp: monsterXp, count: 1, isBoss: false });
         }
         
-        const newTotalXP = (Number(current.totalXP) || 0) + monsterXp;
+        const newTotalXP = (Number(current.totalXP) || 0) + (actualDelta * monsterXp);
         return { 
             ...current, 
             totalXP: newTotalXP, 
@@ -613,10 +641,16 @@ export const AppProvider = ({ children }) => {
         newTracker.push(parseEntityStats(m, existingCount));
       }
     });
+    const activeId = tracker[currentTurn]?.id;
     newTracker.sort((a, b) => b.initiative - a.initiative);
     setTracker(newTracker);
     showToast(t.addToTracker);
-    if(currentTurn === -1) setCurrentTurn(0);
+    if (activeId) {
+      const nextIdx = newTracker.findIndex(e => e.id === activeId);
+      setCurrentTurn(nextIdx !== -1 ? nextIdx : (newTracker.length > 0 ? 0 : -1));
+    } else if (currentTurn === -1 && newTracker.length > 0) {
+      setCurrentTurn(0);
+    }
   };
 
   const addEncounterToCampaign = (campaignId, customName = "", encounterData = null) => {
@@ -633,7 +667,7 @@ export const AppProvider = ({ children }) => {
         name: finalName,
         budget: targetEncounter.budget || 0,
         totalXP: targetEncounter.totalXP || 0,
-        monsters: targetEncounter.monsters.map(m => ({ ...m })),
+        monsters: (Array.isArray(targetEncounter.monsters) ? targetEncounter.monsters : []).map(m => ({ ...m })),
         loot: targetEncounter.loot ? { ...targetEncounter.loot } : null,
         createdAt: new Date().toISOString()
       };
@@ -652,11 +686,17 @@ export const AppProvider = ({ children }) => {
       const baseOriginalName = safeText(monster.name);
       const existingCount = countExistingInTracker(baseOriginalName, tracker);
 
+      const activeId = tracker[currentTurn]?.id;
       const newEntity = parseEntityStats(monster, existingCount);
       const newTracker = [...tracker, newEntity].sort((a, b) => b.initiative - a.initiative);
       setTracker(newTracker);
       showToast(`${newEntity.name} ${t.addedToTracker}`);
-      if(currentTurn === -1) setCurrentTurn(0);
+      if (activeId) {
+          const nextIdx = newTracker.findIndex(e => e.id === activeId);
+          setCurrentTurn(nextIdx !== -1 ? nextIdx : 0);
+      } else if (currentTurn === -1) {
+          setCurrentTurn(0);
+      }
   };
 
   const sendHomebrewToBestiary = async (monsterObj) => {
@@ -807,10 +847,16 @@ export const AppProvider = ({ children }) => {
           isPlayer: character.role !== 'villain',
           conditions: []
       };
+      const activeId = tracker[currentTurn]?.id;
       const newTracker = [...tracker, newEntity].sort((a, b) => b.initiative - a.initiative);
       setTracker(newTracker);
       showToast(`${character.name} ${t.addedToTracker}`);
-      if (currentTurn === -1) setCurrentTurn(0);
+      if (activeId) {
+          const nextIdx = newTracker.findIndex(e => e.id === activeId);
+          setCurrentTurn(nextIdx !== -1 ? nextIdx : 0);
+      } else if (currentTurn === -1) {
+          setCurrentTurn(0);
+      }
   };
 
   return (

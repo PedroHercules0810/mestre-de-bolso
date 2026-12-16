@@ -33,7 +33,7 @@ export const DMScreenTab = () => {
             <div className="space-y-4">
                 {filteredRules.length === 0 ? (
                     <div className="text-center py-10 text-gray-500 italic bg-[#35313B] rounded-xl border border-[#453745] border-dashed">
-                        Nenhuma regra encontrada.
+                        {lang === 'pt' ? 'Nenhuma regra encontrada.' : 'No rules found.'}
                     </div>
                 ) : (
                     filteredRules.map((category, idx) => (

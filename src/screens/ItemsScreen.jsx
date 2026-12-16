@@ -159,15 +159,15 @@ export const ItemsScreen = () => {
                             </p>
                         )}
 
-                        <button onClick={handleGenerateLoot} className="w-full bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-90 text-white font-black py-4 rounded-2xl shadow-lg shadow-[#FF1457]/30 flex items-center justify-center gap-2 transform active:scale-95 transition-all">
-                            <Gem size={20} /> {t.generateLootBtn}
+                        <button type="button" onClick={handleGenerateLoot} className="w-full min-h-[48px] bg-[#FF1457] hover:bg-[#e5124e] text-white font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 active:scale-[0.99] transition-colors text-sm cursor-pointer">
+                            <Gem size={18} /> {t.generateLootBtn}
                         </button>
                     </div>
 
                     {generatedLoot && (
                         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 mt-6">
                             <h3 className="font-bold text-gray-400 uppercase text-xs tracking-wider flex items-center gap-2 border-b border-[#453745] pb-2">
-                                <Sparkles size={14} className="text-[#FF1457]"/> Recompensa Gerada
+                                <Sparkles size={14} className="text-[#FF1457]"/> {lang === 'pt' ? 'Recompensa Gerada' : 'Generated Loot'}
                             </h3>
 
                             {Object.keys(generatedLoot.coins).length > 0 && (

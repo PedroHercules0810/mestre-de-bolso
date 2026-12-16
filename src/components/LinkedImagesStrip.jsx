@@ -23,11 +23,21 @@ export const LinkedImagesStrip = ({ entityType, entityId, entityLabel = '', comp
     const [showPicker, setShowPicker] = useState(false);
     const [pickerSearch, setPickerSearch] = useState('');
 
-    // Carrega Blobs das imagens vinculadas (e das imagens do picker quando aberto)
+    const pickerFiltered = galleryImages.filter(img => {
+        if (!pickerSearch.trim()) return true;
+        const q = normalizeGalleryText(pickerSearch);
+        return (
+            normalizeGalleryText(img.name).includes(q) ||
+            normalizeGalleryText(img.notes).includes(q)
+        );
+    });
+    const visiblePickerIdsKey = showPicker ? pickerFiltered.slice(0, 40).map(i => i.id).join(',') : '';
+
+    // Carrega Blobs das imagens vinculadas (e das imagens filtradas no picker quando aberto)
     useEffect(() => {
         const idsToLoad = new Set(linkedImages.map(i => i.id));
         if (showPicker) {
-            galleryImages.slice(0, 40).forEach(i => idsToLoad.add(i.id));
+            pickerFiltered.slice(0, 40).forEach(i => idsToLoad.add(i.id));
         }
 
         let cancelled = false;
@@ -59,7 +69,7 @@ export const LinkedImagesStrip = ({ entityType, entityId, entityLabel = '', comp
         return () => {
             cancelled = true;
         };
-    }, [linkedIdsKey, showPicker, galleryImages.length]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [linkedIdsKey, showPicker, visiblePickerIdsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Limpeza garantida de ObjectURLs ao desmontar
     useEffect(() => {
@@ -90,15 +100,6 @@ export const LinkedImagesStrip = ({ entityType, entityId, entityLabel = '', comp
             showToast?.(lang === 'pt' ? 'Imagem vinculada!' : 'Image linked!');
         }
     };
-
-    const pickerFiltered = galleryImages.filter(img => {
-        if (!pickerSearch.trim()) return true;
-        const q = normalizeGalleryText(pickerSearch);
-        return (
-            normalizeGalleryText(img.name).includes(q) ||
-            normalizeGalleryText(img.notes).includes(q)
-        );
-    });
 
     return (
         <div className={compact ? 'my-2.5' : 'space-y-2'}>
@@ -189,13 +190,13 @@ export const LinkedImagesStrip = ({ entityType, entityId, entityLabel = '', comp
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-auto p-4 flex items-center justify-center">
+                    <div className="flex-1 overflow-auto p-4 flex">
                         {urlsMap[lightboxImg.id] && (
                             <img
                                 src={urlsMap[lightboxImg.id]}
                                 alt={lightboxImg.name}
-                                style={{ transform: `scale(${lightboxZoom})`, transformOrigin: 'center center' }}
-                                className="max-w-full max-h-full object-contain rounded-lg shadow-2xl transition-transform duration-150"
+                                style={lightboxZoom > 1 ? { width: `${lightboxZoom * 100}%`, maxWidth: 'none', maxHeight: 'none' } : undefined}
+                                className={`m-auto rounded-lg shadow-2xl ${lightboxZoom > 1 ? 'h-auto shrink-0' : 'max-w-full max-h-full object-contain'}`}
                             />
                         )}
                     </div>

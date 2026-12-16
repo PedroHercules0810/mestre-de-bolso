@@ -76,7 +76,7 @@ export const LibraryScreen = () => {
     };
 
     const handleOpenPdf = async (doc) => {
-        if (!doc?.id) return;
+        if (!doc?.id || loadingDocId === doc.id) return;
         setLoadingDocId(doc.id);
         try {
             const record = await getPdfBlobFromDB(doc.id);
@@ -112,7 +112,9 @@ export const LibraryScreen = () => {
                     : new Blob([record.blob], { type: 'application/pdf' });
             }
 
-            const fileName = doc.fileName || `${doc.name}.pdf`;
+            const rawFileName = String(doc.fileName || `${doc.name}.pdf`);
+            const safeBase = rawFileName.replace(/[\\/:*?"<>|]+/g, '_').replace(/^\.+/, '').trim() || 'documento.pdf';
+            const fileName = safeBase.toLowerCase().endsWith('.pdf') ? safeBase : `${safeBase}.pdf`;
 
             // 1. No Android / Mobile: usa a Web Share API nativa com o arquivo File
             if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof File !== 'undefined') {
@@ -194,10 +196,11 @@ export const LibraryScreen = () => {
         if (pendingFiles.length === 0 || isSavingUpload) return;
 
         setIsSavingUpload(true);
+        const createdDocs = [];
         try {
-            const createdDocs = [];
             for (let i = 0; i < pendingFiles.length; i++) {
                 const file = pendingFiles[i];
+                if (!file || file.size === 0) continue;
                 const docName = pendingFiles.length === 1 && uploadName.trim()
                     ? uploadName.trim()
                     : stripPdfExtension(file.name);
@@ -220,18 +223,30 @@ export const LibraryScreen = () => {
                 createdDocs.push(docMeta);
             }
 
-            setLibraryDocs(prev => [...createdDocs, ...prev]);
+            if (createdDocs.length > 0) {
+                setLibraryDocs(prev => [...createdDocs, ...prev]);
+            }
             setShowUploadModal(false);
             setPendingFiles([]);
             setUploadName('');
             showToast(
                 createdDocs.length > 1
                     ? (lang === 'pt' ? `${createdDocs.length} PDFs salvos na Biblioteca!` : `${createdDocs.length} PDFs saved to Library!`)
-                    : t.pdfSavedToast
+                    : createdDocs.length === 1
+                        ? t.pdfSavedToast
+                        : (lang === 'pt' ? 'Nenhum arquivo PDF válido selecionado.' : 'No valid PDF file selected.')
             );
         } catch (err) {
             console.error('Error saving PDF:', err);
-            showToast(lang === 'pt' ? 'Erro ao salvar PDF no aparelho.' : 'Failed to save PDF on device.');
+            if (createdDocs.length > 0) {
+                setLibraryDocs(prev => [...createdDocs, ...prev]);
+            }
+            const isQuota = err?.name === 'QuotaExceededError';
+            showToast(
+                isQuota
+                    ? (lang === 'pt' ? 'Armazenamento cheio no dispositivo.' : 'Device storage is full.')
+                    : (lang === 'pt' ? 'Erro ao salvar PDF no aparelho.' : 'Failed to save PDF on device.')
+            );
         } finally {
             setIsSavingUpload(false);
         }
@@ -370,7 +385,7 @@ export const LibraryScreen = () => {
                 <button
                     type="button"
                     onClick={openUploadModal}
-                    className="w-full min-h-[48px] bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-95 text-white font-black py-3.5 px-4 rounded-2xl shadow-lg shadow-[#FF1457]/25 flex items-center justify-center gap-2 text-sm uppercase cursor-pointer"
+                    className="w-full min-h-[48px] bg-[#FF1457] hover:bg-[#e5124e] active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 text-sm transition-all cursor-pointer"
                 >
                     <Upload size={18} /> {t.pdfUploadBtn}
                 </button>
@@ -855,7 +870,7 @@ export const LibraryScreen = () => {
                             <button
                                 type="submit"
                                 disabled={pendingFiles.length === 0 || isSavingUpload}
-                                className="flex-1 min-h-[44px] bg-gradient-to-r from-[#FF1457] to-[#613C4C] disabled:opacity-50 text-white font-black rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                                className="flex-1 min-h-[44px] bg-[#FF1457] hover:bg-[#e5124e] disabled:opacity-50 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                             >
                                 {isSavingUpload ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
                                 {t.save}

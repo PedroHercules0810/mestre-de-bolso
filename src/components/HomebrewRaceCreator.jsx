@@ -560,7 +560,7 @@ export const HomebrewRaceCreator = () => {
                         <button
                             type="button"
                             onClick={(e) => handleSaveHomebrewRace(e, true)}
-                            className="flex-1 min-h-[48px] bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-90 text-white font-black py-3.5 rounded-xl shadow-lg shadow-[#FF1457]/30 flex items-center justify-center gap-2 text-xs transition-all cursor-pointer"
+                            className="flex-1 min-h-[48px] bg-[#FF1457] hover:bg-[#e5124e] text-white font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs transition-colors active:scale-[0.99] cursor-pointer"
                         >
                             <Users size={16} /> {t.save} & {t.sendToRaces}
                         </button>

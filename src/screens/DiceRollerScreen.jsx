@@ -103,13 +103,13 @@ export const DiceRollerScreen = () => {
             {/* ============================================================== */}
             {/* 1. PAINEL DE VISUALIZAÇÃO DO RESULTADO EM DESTAQUE             */}
             {/* ============================================================== */}
-            <div className={`bg-gradient-to-br from-[#613C4C] via-[#35313B] to-[#2B2C30] rounded-2xl border-2 p-5 shadow-xl transition-all duration-200 ${
+            <div className={`bg-[#28292F] rounded-2xl border p-5 transition-colors duration-200 ${
                 lastResult?.isCritSuccess
-                    ? 'border-emerald-400 shadow-emerald-500/20'
+                    ? 'border-emerald-400'
                     : lastResult?.isCritFail
-                        ? 'border-[#FF1457] shadow-[#FF1457]/30'
-                        : 'border-[#FF1457]/50'
-            } ${isRollingAnim ? 'scale-[0.98] opacity-80' : 'scale-100 opacity-100'}`}>
+                        ? 'border-[#FF1457]'
+                        : 'border-white/[0.1]'
+            } ${isRollingAnim ? 'opacity-85' : 'opacity-100'}`}>
                 {!lastResult ? (
                     <div className="text-center py-6 space-y-2">
                         <Dices size={42} className="mx-auto text-[#FF1457] opacity-80" />
@@ -386,7 +386,7 @@ export const DiceRollerScreen = () => {
                 <button
                     type="button"
                     onClick={() => triggerRoll(pool, modifier, rollMode)}
-                    className="w-full bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-95 active:scale-[0.99] text-white font-black py-4 rounded-xl shadow-lg shadow-[#FF1457]/30 flex items-center justify-center gap-2.5 text-sm uppercase tracking-wider transition-all"
+                    className="w-full min-h-[48px] bg-[#FF1457] hover:bg-[#e5124e] active:scale-[0.99] text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 text-sm transition-all cursor-pointer tabular-nums"
                 >
                     <Dices size={20} />
                     {t.rollDiceBtn} ({totalDiceInPool > 0 ? activeFormula : `1d20${modifier ? (modifier > 0 ? ` + ${modifier}` : ` - ${Math.abs(modifier)}`) : ''}`})

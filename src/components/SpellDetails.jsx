@@ -32,7 +32,9 @@ const formatCastingTime = (ct, reactionCond, lang) => {
         'minute': '1 Minute',
         'hour': '1 Hour'
     };
-    let base = lang === 'pt' ? (mapPt[raw] || ct) : (mapEn[raw] || ct);
+    const hasPt = Object.prototype.hasOwnProperty.call(mapPt, raw);
+    const hasEn = Object.prototype.hasOwnProperty.call(mapEn, raw);
+    let base = lang === 'pt' ? (hasPt ? mapPt[raw] : ct) : (hasEn ? mapEn[raw] : ct);
     if (reactionCond) {
         base += ` (${reactionCond})`;
     }

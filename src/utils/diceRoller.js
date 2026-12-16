@@ -25,14 +25,15 @@ export const generateRollId = () =>
  * Formata a string da fórmula da parada de dados (ex: "1d20 + 2d6 + 1d8 + 4")
  */
 export const formatPoolFormula = (pool = {}, modifier = 0, rollMode = 'normal', lang = 'pt') => {
+    const safePool = pool && typeof pool === 'object' ? pool : {};
     const parts = [];
-    const sortedSides = Object.keys(pool)
+    const sortedSides = Object.keys(safePool)
         .map(k => parseInt(k, 10))
-        .filter(s => !Number.isNaN(s) && (pool[s] || 0) > 0)
+        .filter(s => !Number.isNaN(s) && (safePool[s] || 0) > 0)
         .sort((a, b) => b - a); // d20 primeiro, depois d12, d10, d8, d6, d4
 
     for (const sides of sortedSides) {
-        const count = Math.max(0, Math.min(500, parseInt(pool[sides], 10) || 0));
+        const count = Math.max(0, Math.min(500, parseInt(safePool[sides], 10) || 0));
         if (count > 0) {
             parts.push(`${count}d${sides}`);
         }
@@ -65,12 +66,13 @@ export const executeDicePoolRoll = ({
     rollMode = 'normal', // 'normal' | 'advantage' | 'disadvantage'
     rng = Math.random
 } = {}) => {
+    const safePool = pool && typeof pool === 'object' ? pool : {};
     const mod = Math.max(-100000, Math.min(100000, parseInt(modifier, 10) || 0));
     const mode = ['normal', 'advantage', 'disadvantage'].includes(rollMode) ? rollMode : 'normal';
 
-    const activeSides = Object.keys(pool)
+    const activeSides = Object.keys(safePool)
         .map(k => parseInt(k, 10))
-        .filter(s => !Number.isNaN(s) && s >= 2 && (parseInt(pool[s], 10) || 0) > 0)
+        .filter(s => !Number.isNaN(s) && s >= 2 && (parseInt(safePool[s], 10) || 0) > 0)
         .sort((a, b) => b - a);
 
     if (activeSides.length === 0) {
@@ -95,7 +97,7 @@ export const executeDicePoolRoll = ({
     let isCritFail = false;
 
     for (const sides of activeSides) {
-        const count = Math.max(1, Math.min(200, parseInt(pool[sides], 10) || 0));
+        const count = Math.max(1, Math.min(200, parseInt(safePool[sides], 10) || 0));
         const applyAdvOnThisGroup = mode !== 'normal' && (sides === 20 || !hasD20);
 
         const rolls = [];

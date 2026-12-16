@@ -72,8 +72,14 @@ export const CharactersScreen = ({ onNavigate }) => {
     const handleDuplicateCharacter = (char) => {
         const now = new Date().toISOString();
         const suffix = lang === 'pt' ? '(Cópia)' : '(Copy)';
+        let deepCopy;
+        try {
+            deepCopy = JSON.parse(JSON.stringify(char));
+        } catch {
+            deepCopy = { ...char };
+        }
         const clone = {
-            ...char,
+            ...deepCopy,
             id: `char-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             name: `${char.name} ${suffix}`,
             createdAt: now,
@@ -152,7 +158,7 @@ export const CharactersScreen = ({ onNavigate }) => {
             <button
                 type="button"
                 onClick={handleOpenNew}
-                className="w-full min-h-[48px] bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-95 text-white font-black py-3.5 px-4 rounded-2xl shadow-lg shadow-[#FF1457]/25 flex items-center justify-center gap-2 text-sm uppercase cursor-pointer"
+                className="w-full min-h-[48px] bg-[#FF1457] hover:bg-[#e5124e] active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 text-sm transition-all cursor-pointer"
             >
                 <UserPlus size={18} /> {t.newCharacter}
             </button>

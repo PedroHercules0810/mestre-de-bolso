@@ -181,6 +181,9 @@ export const PdfCanvasViewer = ({
     const initialPageRef = useRef(Math.max(1, parseInt(doc?.bookmarkPage, 10) || 1));
     const hasAutoScrolledRef = useRef(false);
     const scrollRafRef = useRef(null);
+    const isEditingPageRef = useRef(false);
+    const langRef = useRef(lang);
+    langRef.current = lang;
 
     const [pdfDoc, setPdfDoc] = useState(null);
     const [numPages, setNumPages] = useState(0);
@@ -253,7 +256,7 @@ export const PdfCanvasViewer = ({
                 console.error('PDF.js load error:', err);
                 if (!cancelled) {
                     setErrorMsg(
-                        lang === 'pt'
+                        langRef.current === 'pt'
                             ? 'Não foi possível renderizar este PDF (arquivo protegido ou corrompido).'
                             : 'Could not render this PDF (protected or corrupted file).'
                     );
@@ -271,7 +274,7 @@ export const PdfCanvasViewer = ({
             if (loadingTask) loadingTask.destroy().catch(() => {});
             if (loadedPdf) loadedPdf.destroy().catch(() => {});
         };
-    }, [pdfBlob, lang]);
+    }, [pdfBlob]);
 
     const scrollToPage = useCallback((target, smooth = true) => {
         if (numPages <= 0) return;
@@ -334,7 +337,9 @@ export const PdfCanvasViewer = ({
 
             if (bestPage !== currentPage) {
                 setCurrentPage(bestPage);
-                setPageInput(String(bestPage));
+                if (!isEditingPageRef.current) {
+                    setPageInput(String(bestPage));
+                }
             }
         });
     };
@@ -466,8 +471,10 @@ export const PdfCanvasViewer = ({
                                 min={1}
                                 max={numPages}
                                 value={pageInput}
+                                onFocus={() => { isEditingPageRef.current = true; }}
                                 onChange={e => setPageInput(e.target.value)}
                                 onBlur={() => {
+                                    isEditingPageRef.current = false;
                                     const parsed = parseInt(pageInput, 10);
                                     if (!Number.isNaN(parsed) && parsed !== currentPage) {
                                         scrollToPage(parsed, true);

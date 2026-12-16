@@ -328,10 +328,20 @@ export const GalleryScreen = () => {
     };
 
     const handleFileInputChange = (e) => {
-        const files = Array.from(e.target.files || []).filter(Boolean);
-        setPendingFiles(files);
-        if (files.length === 1) {
-            setUploadName(stripImageExtension(files[0].name));
+        const rawFiles = Array.from(e.target.files || []).filter(Boolean);
+        // Bloqueia SVG (risco de script embutido) e arquivos vazios
+        const safeFiles = rawFiles.filter(f => {
+            const mime = String(f.type || '').toLowerCase();
+            const ext = String(f.name || '').toLowerCase();
+            if (mime === 'image/svg+xml' || ext.endsWith('.svg')) return false;
+            return f.size > 0 && (!mime || mime.startsWith('image/'));
+        });
+        if (safeFiles.length < rawFiles.length) {
+            showToast(lang === 'pt' ? 'Use imagens PNG, JPG, WEBP ou GIF (SVG bloqueado por segurança).' : 'Use PNG, JPG, WEBP, or GIF images (SVG blocked for security).');
+        }
+        setPendingFiles(safeFiles);
+        if (safeFiles.length === 1) {
+            setUploadName(stripImageExtension(safeFiles[0].name));
         } else {
             setUploadName('');
         }
@@ -352,12 +362,12 @@ export const GalleryScreen = () => {
         if (pendingFiles.length === 0 || isSavingUpload) return;
 
         setIsSavingUpload(true);
+        const createdImages = [];
+        const newUrls = {};
         try {
-            const createdImages = [];
-            const newUrls = {};
-
             for (let i = 0; i < pendingFiles.length; i++) {
                 const file = pendingFiles[i];
+                if (!file || file.size === 0) continue;
                 const imgName = pendingFiles.length === 1 && uploadName.trim()
                     ? uploadName.trim()
                     : stripImageExtension(file.name);
@@ -383,8 +393,10 @@ export const GalleryScreen = () => {
                 createdImages.push(imgMeta);
             }
 
-            setUrlsMap(prev => ({ ...prev, ...newUrls }));
-            setGalleryImages(prev => [...createdImages, ...prev]);
+            if (createdImages.length > 0) {
+                setUrlsMap(prev => ({ ...prev, ...newUrls }));
+                setGalleryImages(prev => [...createdImages, ...prev]);
+            }
             setShowUploadModal(false);
             setPendingFiles([]);
             setUploadName('');
@@ -395,7 +407,16 @@ export const GalleryScreen = () => {
             );
         } catch (err) {
             console.error('Error saving gallery image:', err);
-            showToast(lang === 'pt' ? 'Erro ao salvar imagem no aparelho.' : 'Failed to save image on device.');
+            if (createdImages.length > 0) {
+                setUrlsMap(prev => ({ ...prev, ...newUrls }));
+                setGalleryImages(prev => [...createdImages, ...prev]);
+            }
+            const isQuota = err?.name === 'QuotaExceededError';
+            showToast(
+                isQuota
+                    ? (lang === 'pt' ? 'Armazenamento cheio no dispositivo.' : 'Device storage is full.')
+                    : (lang === 'pt' ? 'Erro ao salvar imagem no aparelho.' : 'Failed to save image on device.')
+            );
         } finally {
             setIsSavingUpload(false);
         }
@@ -530,7 +551,7 @@ export const GalleryScreen = () => {
                 <button
                     type="button"
                     onClick={openUploadModal}
-                    className="w-full min-h-[48px] bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-95 text-white font-black py-3.5 px-4 rounded-2xl shadow-lg shadow-[#FF1457]/25 flex items-center justify-center gap-2 text-sm uppercase cursor-pointer"
+                    className="w-full min-h-[48px] bg-[#FF1457] hover:bg-[#e5124e] active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 text-sm transition-all cursor-pointer"
                 >
                     <Upload size={18} /> {t.galleryUploadBtn}
                 </button>
@@ -870,13 +891,13 @@ export const GalleryScreen = () => {
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-auto p-4 flex items-center justify-center">
+                    <div className="flex-1 overflow-auto p-4 flex">
                         {urlsMap[lightboxImg.id] && (
                             <img
                                 src={urlsMap[lightboxImg.id]}
                                 alt={lightboxImg.name}
-                                style={{ transform: `scale(${lightboxZoom})`, transformOrigin: 'center center' }}
-                                className="max-w-full max-h-full object-contain rounded-lg shadow-2xl transition-transform duration-150"
+                                style={lightboxZoom > 1 ? { width: `${lightboxZoom * 100}%`, maxWidth: 'none', maxHeight: 'none' } : undefined}
+                                className={`m-auto rounded-lg shadow-2xl ${lightboxZoom > 1 ? 'h-auto shrink-0' : 'max-w-full max-h-full object-contain'}`}
                             />
                         )}
                     </div>
@@ -949,7 +970,7 @@ export const GalleryScreen = () => {
                             </label>
                             <input
                                 type="file"
-                                accept="image/*"
+                                accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
                                 multiple
                                 required
                                 onChange={handleFileInputChange}
@@ -1078,7 +1099,7 @@ export const GalleryScreen = () => {
                             <button
                                 type="submit"
                                 disabled={pendingFiles.length === 0 || isSavingUpload}
-                                className="flex-1 min-h-[44px] bg-gradient-to-r from-[#FF1457] to-[#613C4C] disabled:opacity-50 text-white font-black rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                                className="flex-1 min-h-[44px] bg-[#FF1457] hover:bg-[#e5124e] disabled:opacity-50 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                             >
                                 {isSavingUpload ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
                                 {t.save}

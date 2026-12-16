@@ -46,21 +46,22 @@ const getDefaultSizeDescription = (sizeCategory, lang = 'pt') => {
  * de `RACES_DATA`, pronto para preview ao vivo e envio para a aba Raças.
  */
 export const buildHomebrewRaceData = (raceForm = {}, existingId = null, slugGenerator = null) => {
-    const cleanName = (raceForm.name || '').trim() || 'Raça Homebrew';
+    const safeForm = raceForm && typeof raceForm === 'object' ? raceForm : {};
+    const cleanName = (safeForm.name || '').trim() || 'Raça Homebrew';
     const id = existingId || (slugGenerator ? slugGenerator('hb-race', cleanName) : `hb-race-${Date.now()}`);
-    const tagline = (raceForm.tagline || '').trim() || 'Uma espécie personalizada criada pelo Mestre.';
-    const creatureType = (raceForm.creatureType || '').trim() || 'Humanoide';
-    const validSizeCat = ['Medium', 'Small', 'Medium or Small'].includes(raceForm.sizeCategory)
-        ? raceForm.sizeCategory
+    const tagline = (safeForm.tagline || '').trim() || 'Uma espécie personalizada criada pelo Mestre.';
+    const creatureType = (safeForm.creatureType || '').trim() || 'Humanoide';
+    const validSizeCat = ['Medium', 'Small', 'Medium or Small'].includes(safeForm.sizeCategory)
+        ? safeForm.sizeCategory
         : 'Medium';
-    const sizePt = (raceForm.sizeDetail || '').trim() || getDefaultSizeDescription(validSizeCat, 'pt');
-    const sizeEn = (raceForm.sizeDetail || '').trim() || getDefaultSizeDescription(validSizeCat, 'en');
-    const speed = (raceForm.speed || '').trim() || '30 ft.';
-    const darkvision = (raceForm.darkvision || '').trim() || null;
-    const lifespan = (raceForm.lifespan || '').trim() || '~100 anos';
-    const languages = (raceForm.languages || '').trim() || 'Comum e um idioma adicional';
+    const sizePt = (safeForm.sizeDetail || '').trim() || getDefaultSizeDescription(validSizeCat, 'pt');
+    const sizeEn = (safeForm.sizeDetail || '').trim() || getDefaultSizeDescription(validSizeCat, 'en');
+    const speed = (safeForm.speed || '').trim() || '30 ft.';
+    const darkvision = (safeForm.darkvision || '').trim() || null;
+    const lifespan = (safeForm.lifespan || '').trim() || '~100 anos';
+    const languages = (safeForm.languages || '').trim() || 'Comum e um idioma adicional';
 
-    const rawTraits = Array.isArray(raceForm.traits) ? raceForm.traits : [];
+    const rawTraits = Array.isArray(safeForm.traits) ? safeForm.traits : [];
     const traits = rawTraits
         .filter(tr => tr && ((tr.name || '').trim() || (tr.desc || '').trim()))
         .map((tr, idx) => {
@@ -85,7 +86,7 @@ export const buildHomebrewRaceData = (raceForm = {}, existingId = null, slugGene
         });
     }
 
-    const rawLineages = Array.isArray(raceForm.lineages) ? raceForm.lineages : [];
+    const rawLineages = Array.isArray(safeForm.lineages) ? safeForm.lineages : [];
     const lineages = rawLineages
         .filter(lin => lin && ((lin.name || '').trim() || (lin.desc || '').trim()))
         .map((lin, idx) => {
@@ -116,7 +117,7 @@ export const buildHomebrewRaceData = (raceForm = {}, existingId = null, slugGene
         lineages,
         homebrew_meta: {
             rawForm: {
-                ...raceForm,
+                ...safeForm,
                 name: cleanName,
                 sizeCategory: validSizeCat,
                 speed,

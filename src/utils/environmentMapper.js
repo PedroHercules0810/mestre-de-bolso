@@ -229,7 +229,7 @@ export const getMonsterEnvironments = (monster) => {
     const type = (monster.type && typeof monster.type === 'object' ? safeText(monster.type.name || monster.type.key) : safeText(monster.type)).toLowerCase();
 
     // 2. Verifica na tabela oficial do DMG (match exato ou parcial por família)
-    if (DMG_ENVIRONMENT_BY_NAME[name]) {
+    if (Object.prototype.hasOwnProperty.call(DMG_ENVIRONMENT_BY_NAME, name)) {
         DMG_ENVIRONMENT_BY_NAME[name].forEach(e => envSet.add(e));
         return Array.from(envSet);
     }

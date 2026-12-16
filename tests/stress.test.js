@@ -36,6 +36,7 @@ import {
     getProficiencyBonus,
     roll4d6DropLowest,
     rollAbilityScoreSet,
+    getFinalAbilityScores,
     calculateCharacterMaxHp,
     calculateSuggestedAC,
     getSpellSlotsForClassLevel,
@@ -1010,6 +1011,51 @@ test('23. Image Gallery & Entity Linking Engine (Characters, Monsters, Items & S
     assert.equal(afterFolderDel.filter(i => i.folderId === null).length, 2);
     const afterTagDel = removeTagFromImages(images, tBoss.id);
     assert.equal(filterGalleryImages(afterTagDel, { selectedTagId: tBoss.id }).length, 0);
+});
+
+test('24. Adversarial Security, Prototype-Key Safety, Recursion & Null-Injection Audit', () => {
+    // 1. Prototype keys ("constructor", "toString", "__proto__", "valueOf", "hasOwnProperty") must NEVER crash or return native Functions
+    const protoKeys = ['constructor', 'toString', '__proto__', 'valueOf', 'hasOwnProperty'];
+    for (const k of protoKeys) {
+        const tName = translateName(k, 'pt');
+        const tSpell = translateSpellName(k, 'pt');
+        const tTerm = translateTerm(k, 'pt');
+        const tList = translateCommaList(k, 'pt');
+        const envs = getMonsterEnvironments({ name: k, type: 'Construct' });
+        assert.equal(typeof tName, 'string', `translateName(${k}) returned non-string`);
+        assert.equal(typeof tSpell, 'string', `translateSpellName(${k}) returned non-string`);
+        assert.equal(typeof tTerm, 'string', `translateTerm(${k}) returned non-string`);
+        assert.equal(typeof tList, 'string', `translateCommaList(${k}) returned non-string`);
+        assert.ok(Array.isArray(envs) && envs.length > 0, `getMonsterEnvironments(${k}) failed`);
+    }
+
+    // 2. Deep recursion guard ("Giant Giant Giant..." or nested parens) must never overflow call stack
+    const recursiveGiant = `${'Giant '.repeat(80)}Rat`;
+    assert.doesNotThrow(() => translateName(recursiveGiant, 'pt'));
+    assert.doesNotThrow(() => translateTerm('Dragon (Fire) (Ancient) (Boss)', 'pt'));
+
+    // 3. String "+5" in saving throws / skills must not become "++5"
+    assert.equal(translateSavesObject({ dexterity: '+5', wisdom: '-1' }, 'pt'), 'DES +5, SAB -1');
+    assert.equal(translateSkillsObject({ stealth: '+7' }, 'pt'), 'Furtividade +7');
+
+    // 4. Shapechange spelling has no stray leading whitespace
+    assert.equal(translateSpellName('Shapechange', 'pt'), 'Metamorfose');
+
+    // 5. Explicit null arguments must never throw across builders & dice engine
+    assert.doesNotThrow(() => buildHomebrewRaceData(null));
+    assert.equal(buildHomebrewRaceData(null).traits.length, 1);
+    assert.equal(formatPoolFormula(null, 0, 'normal', 'pt'), '0');
+    assert.equal(executeDicePoolRoll({ pool: null, modifier: 3 }).total, 3);
+    assert.deepEqual(getFinalAbilityScores(null, null, null), { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 });
+    const nullSheet = buildCharacterSheet({
+        name: null,
+        baseAbilities: null,
+        originBonuses: null,
+        levelUpBonuses: null,
+        skillProficiencies: null,
+        hpRollsByLevel: null
+    });
+    assert.ok(nullSheet.maxHp >= 1 && nullSheet.currentHp >= 1);
 });
 
 

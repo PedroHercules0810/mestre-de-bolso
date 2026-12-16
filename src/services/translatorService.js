@@ -9,8 +9,19 @@ import {
 // Cache em memória sincronizado com IndexedDB para leitura instantânea (0ms)
 const memoryCache = new Map();
 const pendingRequests = new Map();
+const failedSessionKeys = new Set();
 let isCacheLoaded = false;
 const listeners = new Set();
+
+const fetchWithTimeout = async (url, timeoutMs = 8000) => {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+        return await fetch(url, controller ? { signal: controller.signal } : undefined);
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+};
 
 const notifyListeners = () => {
     listeners.forEach(fn => {
@@ -47,6 +58,8 @@ const saveTranslationToDB = async (key, value) => {
     try {
         const db = await initDB();
         const tx = db.transaction(STORE_TRANSLATIONS, 'readwrite');
+        tx.onerror = () => {};
+        tx.onabort = () => {};
         tx.objectStore(STORE_TRANSLATIONS).put({ key, value, updatedAt: Date.now() });
     } catch (err) {
         console.warn('Erro ao salvar tradução no IndexedDB:', err);
@@ -80,7 +93,7 @@ const fetchNeuralTranslation = async (rawText) => {
 
     try {
         const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=${encodeURIComponent(clean)}`;
-        const res = await fetch(url);
+        const res = await fetchWithTimeout(url, 8000);
         if (res.ok) {
             const data = await res.json();
             if (Array.isArray(data) && Array.isArray(data[0])) {
@@ -95,7 +108,7 @@ const fetchNeuralTranslation = async (rawText) => {
     if (clean.length <= 480) {
         try {
             const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=en|pt-br`;
-            const res = await fetch(url);
+            const res = await fetchWithTimeout(url, 8000);
             if (res.ok) {
                 const data = await res.json();
                 if (data?.responseData?.translatedText) {
@@ -120,6 +133,9 @@ export const translateTextNeural = async (text, prefix = 'desc') => {
     if (memoryCache.has(key)) {
         return memoryCache.get(key);
     }
+    if (failedSessionKeys.has(key)) {
+        return prefix === 'name' ? translateName(trimmed, 'pt') : translateDescription(trimmed, 'pt');
+    }
 
     if (pendingRequests.has(key)) {
         return pendingRequests.get(key);
@@ -129,10 +145,12 @@ export const translateTextNeural = async (text, prefix = 'desc') => {
         try {
             const translated = await fetchNeuralTranslation(trimmed);
             if (translated) {
+                failedSessionKeys.delete(key);
                 await saveTranslationToDB(key, translated);
                 notifyListeners();
                 return translated;
             }
+            failedSessionKeys.add(key);
         } finally {
             pendingRequests.delete(key);
         }
@@ -203,26 +221,39 @@ const getPendingMonsterTexts = (monster, lang) => {
 // Hook que traduz sob demanda todas as habilidades e ações de um Monstro aberto no StatBlock
 export const useMonsterNeuralTranslation = (monster, lang) => {
     const [, setTick] = useState(0);
-    const pendingList = getPendingMonsterTexts(monster, lang);
+    const [isFetching, setIsFetching] = useState(false);
 
     useEffect(() => {
-        if (lang !== 'pt' || !monster) return;
+        if (lang !== 'pt' || !monster) {
+            setIsFetching(false);
+            return;
+        }
 
         const sub = () => setTick(t => t + 1);
         listeners.add(sub);
 
-        const toFetch = getPendingMonsterTexts(monster, lang);
+        const toFetch = getPendingMonsterTexts(monster, lang).filter(entry => {
+            const k = entry.prefix === 'name' ? `name:${entry.text.toLowerCase()}` : `${entry.prefix}:${entry.text}`;
+            return !failedSessionKeys.has(k);
+        });
         let cancelled = false;
         if (toFetch.length > 0) {
+            setIsFetching(true);
             (async () => {
-                for (const entry of toFetch) {
-                    if (cancelled) break;
-                    await translateTextNeural(entry.text, entry.prefix);
-                }
-                if (!cancelled) {
-                    setTick(t => t + 1);
+                try {
+                    for (const entry of toFetch) {
+                        if (cancelled) break;
+                        await translateTextNeural(entry.text, entry.prefix);
+                    }
+                } finally {
+                    if (!cancelled) {
+                        setIsFetching(false);
+                        setTick(t => t + 1);
+                    }
                 }
             })();
+        } else {
+            setIsFetching(false);
         }
 
         return () => {
@@ -231,7 +262,7 @@ export const useMonsterNeuralTranslation = (monster, lang) => {
         };
     }, [monster, lang]);
 
-    return { isTranslating: pendingList.length > 0, cacheCount: memoryCache.size };
+    return { isTranslating: isFetching, cacheCount: memoryCache.size };
 };
 
 export const getTranslationCacheStats = () => ({

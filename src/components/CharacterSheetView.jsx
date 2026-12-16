@@ -13,6 +13,7 @@ import { LinkedImagesStrip } from './LinkedImagesStrip';
 import {
     ABILITIES,
     CHARACTER_ROLES,
+    ALIGNMENTS_LIST,
     BACKGROUNDS_DATA,
     SKILLS_LIST,
     HIT_DIE_INFO,
@@ -83,6 +84,8 @@ export const CharacterSheetView = ({ character, onUpdateCharacter, onEdit, onBac
     const spellSlotEntries = Object.entries(spellSlotsMap);
 
     const roleInfo = CHARACTER_ROLES.find(r => r.id === character.role);
+    const alignmentInfo = ALIGNMENTS_LIST.find(a => a.id === character.alignment);
+    const alignmentLabel = alignmentInfo ? (lang === 'pt' ? alignmentInfo.pt : alignmentInfo.en) : character.alignment;
     const bgInfo = BACKGROUNDS_DATA.find(b => b.id === character.backgroundId);
     const bgLabel = character.backgroundId === 'custom'
         ? (character.customBackground || (lang === 'pt' ? 'Personalizado' : 'Custom'))
@@ -245,7 +248,7 @@ export const CharacterSheetView = ({ character, onUpdateCharacter, onEdit, onBac
             {/* Banner Principal da Ficha */}
             <LinkedImagesStrip entityType="character" entityId={character.id} entityLabel={character.name} />
 
-            <div className="bg-gradient-to-br from-[#613C4C] via-[#35313B] to-[#2B2C30] rounded-2xl border border-[#FF1457]/50 shadow-xl overflow-hidden">
+            <div className="bg-[#28292F] rounded-2xl border border-white/[0.1] shadow-sm overflow-hidden">
                 <div className="p-4 border-b border-[#453745] space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -265,7 +268,7 @@ export const CharacterSheetView = ({ character, onUpdateCharacter, onEdit, onBac
                             </p>
                             {bgLabel && (
                                 <p className="text-[11px] text-gray-400 mt-0.5">
-                                    {bgLabel} • {character.alignment}
+                                    {bgLabel} • {alignmentLabel}
                                 </p>
                             )}
                         </div>
@@ -286,7 +289,7 @@ export const CharacterSheetView = ({ character, onUpdateCharacter, onEdit, onBac
                             <button
                                 type="button"
                                 onClick={openLevelUpModal}
-                                className="flex-1 min-h-[44px] bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-95 text-white font-black py-2.5 px-3 rounded-xl shadow-lg shadow-[#FF1457]/25 flex items-center justify-center gap-1.5 text-xs uppercase cursor-pointer"
+                                className="flex-1 min-h-[44px] bg-[#FF1457] hover:bg-[#e5124e] text-white font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-xs transition-colors cursor-pointer"
                             >
                                 <Sparkles size={15} /> {t.levelUpBtn} ({character.level}º → {nextLevel}º)
                             </button>
@@ -889,7 +892,7 @@ export const CharacterSheetView = ({ character, onUpdateCharacter, onEdit, onBac
                             <button
                                 type="button"
                                 onClick={handleConfirmLevelUp}
-                                className="flex-1 min-h-[44px] bg-gradient-to-r from-[#FF1457] to-[#613C4C] text-white font-black rounded-xl text-xs shadow-lg flex items-center justify-center gap-1.5 cursor-pointer"
+                                className="flex-1 min-h-[44px] bg-[#FF1457] hover:bg-[#e5124e] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                             >
                                 <Check size={16} /> {t.confirmLevelUp}
                             </button>

@@ -689,8 +689,8 @@ export const HomebrewScreen = ({ onNavigate }) => {
                     onClick={() => setHomebrewCategory('monsters')}
                     className={`flex-1 min-w-[30%] sm:min-w-0 min-h-[44px] py-2.5 px-2 rounded-xl font-black text-xs uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                         homebrewCategory === 'monsters'
-                            ? 'bg-gradient-to-r from-[#FF1457] to-[#613C4C] text-white shadow-lg shadow-[#FF1457]/25'
-                            : 'bg-[#35313B] text-gray-400 hover:text-white'
+                            ? 'bg-[#FF1457] text-white'
+                            : 'bg-[#28292F] text-gray-400 hover:text-white'
                     }`}
                 >
                     <Skull size={15} /> {t.homebrewMonstersTab}
@@ -700,8 +700,8 @@ export const HomebrewScreen = ({ onNavigate }) => {
                     onClick={() => setHomebrewCategory('items')}
                     className={`flex-1 min-w-[30%] sm:min-w-0 min-h-[44px] py-2.5 px-2 rounded-xl font-black text-xs uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                         homebrewCategory === 'items'
-                            ? 'bg-gradient-to-r from-[#FF1457] to-[#613C4C] text-white shadow-lg shadow-[#FF1457]/25'
-                            : 'bg-[#35313B] text-gray-400 hover:text-white'
+                            ? 'bg-[#FF1457] text-white'
+                            : 'bg-[#28292F] text-gray-400 hover:text-white'
                     }`}
                 >
                     <Gem size={15} /> {t.homebrewItemsTab}
@@ -711,8 +711,8 @@ export const HomebrewScreen = ({ onNavigate }) => {
                     onClick={() => setHomebrewCategory('spells')}
                     className={`flex-1 min-w-[30%] sm:min-w-0 min-h-[44px] py-2.5 px-2 rounded-xl font-black text-xs uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                         homebrewCategory === 'spells'
-                            ? 'bg-gradient-to-r from-[#FF1457] to-[#613C4C] text-white shadow-lg shadow-[#FF1457]/25'
-                            : 'bg-[#35313B] text-gray-400 hover:text-white'
+                            ? 'bg-[#FF1457] text-white'
+                            : 'bg-[#28292F] text-gray-400 hover:text-white'
                     }`}
                 >
                     <Flame size={15} /> {t.homebrewSpellsTab}
@@ -722,8 +722,8 @@ export const HomebrewScreen = ({ onNavigate }) => {
                     onClick={() => setHomebrewCategory('classes')}
                     className={`flex-1 min-w-[44%] sm:min-w-0 min-h-[44px] py-2.5 px-2 rounded-xl font-black text-xs uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                         homebrewCategory === 'classes'
-                            ? 'bg-gradient-to-r from-[#FF1457] to-[#613C4C] text-white shadow-lg shadow-[#FF1457]/25'
-                            : 'bg-[#35313B] text-gray-400 hover:text-white'
+                            ? 'bg-[#FF1457] text-white'
+                            : 'bg-[#28292F] text-gray-400 hover:text-white'
                     }`}
                 >
                     <Award size={15} /> {t.homebrewClassesTab}
@@ -733,8 +733,8 @@ export const HomebrewScreen = ({ onNavigate }) => {
                     onClick={() => setHomebrewCategory('races')}
                     className={`flex-1 min-w-[44%] sm:min-w-0 min-h-[44px] py-2.5 px-2 rounded-xl font-black text-xs uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                         homebrewCategory === 'races'
-                            ? 'bg-gradient-to-r from-[#FF1457] to-[#613C4C] text-white shadow-lg shadow-[#FF1457]/25'
-                            : 'bg-[#35313B] text-gray-400 hover:text-white'
+                            ? 'bg-[#FF1457] text-white'
+                            : 'bg-[#28292F] text-gray-400 hover:text-white'
                     }`}
                 >
                     <Users size={15} /> {t.homebrewRacesTab}
@@ -764,7 +764,7 @@ export const HomebrewScreen = ({ onNavigate }) => {
                     {activeTab === 'create' && (
                         <form onSubmit={(e) => handleSaveHomebrew(e, false)} className="space-y-4 animate-in fade-in">
                             {/* Live CR Banner */}
-                            <div className="bg-gradient-to-br from-[#613C4C] to-[#35313B] p-4 rounded-2xl border border-[#FF1457]/50 shadow-xl sticky top-[68px] z-20 backdrop-blur-md">
+                            <div className="bg-[#28292F]/95 p-4 rounded-2xl border border-white/[0.12] sticky top-[68px] z-20 backdrop-blur-md">
                                 <div className="flex items-center justify-between">
                                     <div>
                                         <span className="text-[10px] font-bold uppercase tracking-widest text-gray-300 block">
@@ -1112,7 +1112,7 @@ export const HomebrewScreen = ({ onNavigate }) => {
                                     <button
                                         type="button"
                                         onClick={(e) => handleSaveHomebrew(e, true)}
-                                        className="flex-1 bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-90 text-white font-black py-3.5 rounded-xl shadow-lg shadow-[#FF1457]/30 flex items-center justify-center gap-2 text-xs transition-all"
+                                        className="flex-1 min-h-[44px] bg-[#FF1457] hover:bg-[#e5124e] text-white font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs transition-colors active:scale-[0.99] cursor-pointer"
                                     >
                                         <Book size={16} /> {t.save} & {t.sendToBestiary}
                                     </button>
@@ -1236,7 +1236,7 @@ export const HomebrewScreen = ({ onNavigate }) => {
                     {itemActiveTab === 'create' && (
                         <form onSubmit={(e) => handleSaveHomebrewItem(e, false)} className="space-y-4 animate-in fade-in">
                             {/* Live Item Power & Rarity Banner */}
-                            <div className="bg-gradient-to-br from-[#613C4C] to-[#35313B] p-4 rounded-2xl border border-[#FF1457]/50 shadow-xl sticky top-[68px] z-20 backdrop-blur-md">
+                            <div className="bg-[#28292F]/95 p-4 rounded-2xl border border-white/[0.12] sticky top-[68px] z-20 backdrop-blur-md">
                                 <div className="flex items-center justify-between gap-2">
                                     <div>
                                         <span className="text-[10px] font-bold uppercase tracking-widest text-gray-300 block">
@@ -1511,7 +1511,7 @@ export const HomebrewScreen = ({ onNavigate }) => {
                                     <button
                                         type="button"
                                         onClick={(e) => handleSaveHomebrewItem(e, true)}
-                                        className="flex-1 bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-90 text-white font-black py-3.5 rounded-xl shadow-lg shadow-[#FF1457]/30 flex items-center justify-center gap-2 text-xs transition-all"
+                                        className="flex-1 min-h-[44px] bg-[#FF1457] hover:bg-[#e5124e] text-white font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs transition-colors active:scale-[0.99] cursor-pointer"
                                     >
                                         <Book size={16} /> {t.save} & {t.sendToCompendium}
                                     </button>
@@ -1624,7 +1624,7 @@ export const HomebrewScreen = ({ onNavigate }) => {
                     {spellActiveTab === 'create' && (
                         <form onSubmit={(e) => handleSaveHomebrewSpell(e, false)} className="space-y-4">
                             {/* Painel de Círculo & Balanceamento de Magia ao Vivo (DMG p. 283-284) */}
-                            <div className="bg-gradient-to-br from-[#613C4C] to-[#35313B] p-4 rounded-2xl border border-[#FF1457]/50 shadow-lg sticky top-[68px] z-20 backdrop-blur-md">
+                            <div className="bg-[#28292F]/95 p-4 rounded-2xl border border-white/[0.12] sticky top-[68px] z-20 backdrop-blur-md">
                                 <div className="flex justify-between items-center mb-2">
                                     <span className="text-xs font-bold uppercase tracking-wider text-gray-200 flex items-center gap-1.5">
                                         <Flame size={14} className="text-[#FF1457]" /> {t.calculatedSpellLevel} (DMG)
@@ -1974,7 +1974,7 @@ export const HomebrewScreen = ({ onNavigate }) => {
                                     <button
                                         type="button"
                                         onClick={(e) => handleSaveHomebrewSpell(e, true)}
-                                        className="flex-1 bg-gradient-to-r from-[#FF1457] to-[#613C4C] hover:opacity-90 text-white font-black py-3.5 rounded-xl shadow-lg shadow-[#FF1457]/30 flex items-center justify-center gap-2 text-xs transition-all"
+                                        className="flex-1 min-h-[44px] bg-[#FF1457] hover:bg-[#e5124e] text-white font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs transition-colors active:scale-[0.99] cursor-pointer"
                                     >
                                         <Flame size={16} /> {t.save} & {t.sendToGrimoire}
                                     </button>

@@ -22,43 +22,86 @@ import { DiceRollerScreen } from './screens/DiceRollerScreen';
 import { DMScreenTab } from './screens/DMScreenTab';
 import { MenuScreen } from './screens/MenuScreen';
 
+const getRouteTitle = (route, t, itemsTab) => {
+  switch (route) {
+    case 'home': return t.generator;
+    case 'encounter': return t.encounter;
+    case 'tracker': return t.tracker;
+    case 'campaigns': return t.campaigns;
+    case 'bestiary': return t.bestiary;
+    case 'homebrew': return t.homebrew;
+    case 'items': return itemsTab === 'loot' ? t.lootGenTitle : t.compendiumTitle;
+    case 'grimoire': return t.grimoire;
+    case 'classes': return t.classesMenu;
+    case 'races': return t.racesMenu;
+    case 'characters': return t.charactersMenu;
+    case 'bard': return t.bardMenu;
+    case 'pdf_library': return t.pdfLibraryMenu;
+    case 'gallery': return t.galleryMenu;
+    case 'dice': return t.diceRollerMenu;
+    case 'library': return t.library;
+    case 'menu':
+    default:
+      return 'Mestre de Bolso';
+  }
+};
+
 const AppContent = () => {
   const [currentRoute, setCurrentRoute] = useState('menu');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { t, lang } = useAppContext();
+  const { t, lang, itemsTab } = useAppContext();
+
+  const headerTitle = getRouteTitle(currentRoute, t, itemsTab);
+  const isHomeRoute = currentRoute === 'menu';
 
   return (
-    <div className="min-h-screen bg-[#2B2C30] text-gray-200 font-sans selection:bg-[#FF1457]/30">
-      <header className="bg-[#35313B] border-b border-[#453745] py-4 px-4 sticky top-0 z-30 shadow-md flex items-center justify-between">
-        <button onClick={() => setSidebarOpen(true)} className="text-gray-300 hover:text-[#FF1457] p-2 -ml-2 rounded-lg hover:bg-[#453745] transition-colors">
-            <MenuIcon size={24} />
-        </button>
-        <h1 className="text-xl font-black text-[#FF1457] tracking-tight leading-none text-center flex-1">
-            MESTRE DE BOLSO
-        </h1>
+    <div className="min-h-dvh bg-[#1E1F23] text-zinc-100 font-sans selection:bg-[#FF1457]/30 flex flex-col">
+      <header className="bg-[#232429]/95 backdrop-blur-sm border-b border-white/[0.08] px-3 pb-2.5 pt-[max(0.65rem,env(safe-area-inset-top))] sticky top-0 z-30 flex items-center justify-between gap-2">
         <button
-            onClick={() => setCurrentRoute('dice')}
-            title={t.diceRollerMenu}
-            className={`p-2 -mr-2 rounded-lg transition-colors ${
-                currentRoute === 'dice'
-                    ? 'bg-[#FF1457]/20 text-[#FF1457] border border-[#FF1457]/40'
-                    : 'text-gray-300 hover:text-[#FF1457] hover:bg-[#453745]'
-            }`}
+          type="button"
+          aria-label={t.menu}
+          onClick={() => setSidebarOpen(true)}
+          className="size-11 flex items-center justify-center text-zinc-300 hover:text-white rounded-xl hover:bg-white/[0.06] active:bg-white/[0.1] transition-colors cursor-pointer shrink-0"
         >
-            <Dices size={22} />
+          <MenuIcon size={22} />
+        </button>
+
+        <div className="flex-1 min-w-0 text-center">
+          <h1 className={`font-bold text-base leading-tight truncate text-balance ${isHomeRoute ? 'text-white' : 'text-zinc-100'}`}>
+            {headerTitle}
+          </h1>
+          {!isHomeRoute && (
+            <span className="text-[11px] font-medium text-zinc-400 leading-none block mt-0.5">
+              Mestre de Bolso
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          aria-label={t.diceRollerMenu}
+          title={t.diceRollerMenu}
+          onClick={() => setCurrentRoute('dice')}
+          className={`size-11 flex items-center justify-center rounded-xl transition-colors cursor-pointer shrink-0 ${
+            currentRoute === 'dice'
+              ? 'bg-[#FF1457]/15 text-[#FF1457] border border-[#FF1457]/35'
+              : 'text-zinc-300 hover:text-white hover:bg-white/[0.06] active:bg-white/[0.1]'
+          }`}
+        >
+          <Dices size={20} />
         </button>
       </header>
-      
-      <Sidebar 
-          isOpen={sidebarOpen} 
-          onClose={() => setSidebarOpen(false)} 
-          onNavigate={setCurrentRoute}
-          currentRoute={currentRoute}
-          t={t}
-          lang={lang}
+
+      <Sidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onNavigate={setCurrentRoute}
+        currentRoute={currentRoute}
+        t={t}
+        lang={lang}
       />
-      
-      <main className="w-full relative">
+
+      <main className="w-full flex-1 relative pb-[env(safe-area-inset-bottom)]">
         {currentRoute === 'home' && <HomeScreen onNavigate={setCurrentRoute} />}
         {currentRoute === 'encounter' && <EncounterScreen onNavigate={setCurrentRoute} />}
         {currentRoute === 'tracker' && <TrackerScreen />}
@@ -75,7 +118,7 @@ const AppContent = () => {
         {currentRoute === 'gallery' && <GalleryScreen />}
         {currentRoute === 'dice' && <DiceRollerScreen />}
         {currentRoute === 'library' && <DMScreenTab />}
-        {currentRoute === 'menu' && <MenuScreen />}
+        {currentRoute === 'menu' && <MenuScreen onNavigate={setCurrentRoute} />}
       </main>
 
       <ToastMessage />

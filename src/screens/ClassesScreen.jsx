@@ -82,10 +82,10 @@ export const ClassesScreen = () => {
             {/* Grade Seletora das Classes D&D 5.5e + Homebrew */}
             <div className="bg-[#35313B] p-3 rounded-2xl border border-[#453745] shadow-md">
                 <div className="flex items-center justify-between mb-2.5 px-1">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-[#FF1457] flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-[#FF1457] flex items-center gap-1.5">
                         <Award size={13} /> {lang === 'pt' ? 'Classes D&D 5.5e (2024)' : 'D&D 5.5e Classes (2024)'}
                     </span>
-                    <span className="text-[10px] text-gray-400 font-bold">
+                    <span className="text-xs text-gray-400 font-semibold tabular-nums">
                         {allClasses.length} {lang === 'pt' ? 'Classes' : 'Classes'}
                     </span>
                 </div>
@@ -101,10 +101,10 @@ export const ClassesScreen = () => {
                                     setSelectedClassId(cls.id);
                                     setLevelFilter('Any');
                                 }}
-                                className={`p-2 rounded-xl border text-left transition-all flex flex-col justify-between ${
+                                className={`min-h-[48px] p-2 rounded-xl border text-left transition-colors cursor-pointer flex flex-col justify-between ${
                                     isSelected
-                                        ? 'bg-gradient-to-br from-[#FF1457] to-[#613C4C] border-[#FF1457] text-white shadow-lg shadow-[#FF1457]/25'
-                                        : 'bg-[#2B2C30] border-[#453745] text-gray-300 hover:border-[#FF1457]/50 hover:text-white'
+                                        ? 'bg-[#FF1457] border-[#FF1457] text-white'
+                                        : 'bg-[#1E1F23] border-white/[0.08] text-gray-300 hover:border-white/20 hover:text-white'
                                 }`}
                             >
                                 <div className="flex items-center justify-between w-full mb-1">
@@ -132,7 +132,7 @@ export const ClassesScreen = () => {
             </div>
 
             {/* Banner Principal & CORE DA CLASSE */}
-            <div className="bg-gradient-to-br from-[#613C4C] via-[#35313B] to-[#2B2C30] rounded-2xl border border-[#FF1457]/40 shadow-xl overflow-hidden">
+            <div className="bg-[#28292F] rounded-2xl border border-white/[0.1] overflow-hidden">
                 <div className="p-4 border-b border-[#453745] flex items-start justify-between gap-3">
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
@@ -150,7 +150,7 @@ export const ClassesScreen = () => {
                                         </span>
                                     )}
                                 </div>
-                                <span className="text-[10px] font-bold uppercase tracking-widest text-[#FF1457]">
+                                <span className="text-xs font-semibold text-[#FF1457] block mt-0.5">
                                     {getLoc(activeClass.core?.subclass, lang)}
                                 </span>
                             </div>
@@ -248,11 +248,11 @@ export const ClassesScreen = () => {
             </div>
 
             {/* TABELA DA CLASSE EM DESTAQUE (Níveis 1 a 20) */}
-            <div className="bg-[#35313B] rounded-2xl border-2 border-[#FF1457]/40 shadow-xl overflow-hidden">
+            <div className="bg-[#28292F] rounded-2xl border border-white/[0.1] overflow-hidden">
                 <button
                     type="button"
                     onClick={() => setShowTable(prev => !prev)}
-                    className="w-full p-3.5 bg-gradient-to-r from-[#613C4C] to-[#35313B] flex items-center justify-between text-left"
+                    className="w-full p-3.5 bg-[#31323A] hover:bg-[#393A44] flex items-center justify-between text-left transition-colors cursor-pointer"
                 >
                     <div className="flex items-center gap-2">
                         <Table size={16} className="text-[#FF1457]" />
@@ -403,7 +403,7 @@ export const ClassesScreen = () => {
                             <button
                                 type="button"
                                 onClick={() => toggleLevelSection(lvlObj.level)}
-                                className="w-full p-3.5 bg-gradient-to-r from-[#35313B] to-[#453745]/80 hover:from-[#453745] hover:to-[#613C4C]/60 flex items-center justify-between text-left transition-colors"
+                                className="w-full p-3.5 bg-[#28292F] hover:bg-[#31323A] flex items-center justify-between text-left transition-colors cursor-pointer"
                             >
                                 <div className="flex items-center gap-2.5 min-w-0">
                                     <span className="w-8 h-8 rounded-xl bg-[#2B2C30] border border-[#FF1457]/40 flex items-center justify-center font-black text-xs text-[#FF1457] shrink-0">

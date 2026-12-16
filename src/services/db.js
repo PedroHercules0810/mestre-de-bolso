@@ -50,6 +50,10 @@ export const initDB = () => {
       cachedDbPromise = null;
       reject(request.error);
     };
+    request.onblocked = () => {
+      cachedDbPromise = null;
+      reject(new Error('IndexedDB upgrade blocked by another open session'));
+    };
   });
   return cachedDbPromise;
 };
@@ -99,7 +103,8 @@ export const saveDataToDB = async (storeName, dataList) => {
     });
 
     transaction.oncomplete = () => resolve(count);
-    transaction.onerror = (e) => reject(e.target.error);
+    transaction.onerror = (e) => reject(e.target?.error || new Error('IndexedDB write error'));
+    transaction.onabort = (e) => reject(e.target?.error || new Error('IndexedDB transaction aborted'));
   });
 };
 
@@ -139,7 +144,8 @@ export const saveAudioBlobToDB = async (id, blob, meta = {}) => {
       updatedAt: Date.now()
     });
     transaction.oncomplete = () => resolve(true);
-    transaction.onerror = (e) => reject(e.target.error);
+    transaction.onerror = (e) => reject(e.target?.error || new Error('IndexedDB write error'));
+    transaction.onabort = (e) => reject(e.target?.error || new Error('IndexedDB transaction aborted'));
   });
 };
 
@@ -181,7 +187,8 @@ export const savePdfBlobToDB = async (id, blob, meta = {}) => {
       updatedAt: Date.now()
     });
     transaction.oncomplete = () => resolve(true);
-    transaction.onerror = (e) => reject(e.target.error);
+    transaction.onerror = (e) => reject(e.target?.error || new Error('IndexedDB write error'));
+    transaction.onabort = (e) => reject(e.target?.error || new Error('IndexedDB transaction aborted'));
   });
 };
 
@@ -223,7 +230,8 @@ export const saveImageBlobToDB = async (id, blob, meta = {}) => {
       updatedAt: Date.now()
     });
     transaction.oncomplete = () => resolve(true);
-    transaction.onerror = (e) => reject(e.target.error);
+    transaction.onerror = (e) => reject(e.target?.error || new Error('IndexedDB write error'));
+    transaction.onabort = (e) => reject(e.target?.error || new Error('IndexedDB transaction aborted'));
   });
 };
 

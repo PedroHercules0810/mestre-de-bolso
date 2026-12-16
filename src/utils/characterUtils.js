@@ -218,11 +218,14 @@ export const parseClassSavingThrows = (classObj) => {
  * Calcula atributos finais (base + bônus de origem + ASI/evoluções).
  */
 export const getFinalAbilityScores = (baseAbilities = {}, originBonuses = {}, levelUpBonuses = {}) => {
+    const safeBase = baseAbilities && typeof baseAbilities === 'object' ? baseAbilities : {};
+    const safeOrig = originBonuses && typeof originBonuses === 'object' ? originBonuses : {};
+    const safeLvl = levelUpBonuses && typeof levelUpBonuses === 'object' ? levelUpBonuses : {};
     const totals = {};
     for (const ab of ABILITIES) {
-        const base = Math.max(1, Math.min(30, parseInt(baseAbilities[ab.key], 10) || 10));
-        const orig = parseInt(originBonuses[ab.key], 10) || 0;
-        const lvl = parseInt(levelUpBonuses[ab.key], 10) || 0;
+        const base = Math.max(1, Math.min(30, parseInt(safeBase[ab.key], 10) || 10));
+        const orig = parseInt(safeOrig[ab.key], 10) || 0;
+        const lvl = parseInt(safeLvl[ab.key], 10) || 0;
         totals[ab.key] = Math.max(1, Math.min(30, base + orig + lvl));
     }
     return totals;
@@ -443,13 +446,13 @@ export const buildCharacterSheet = ({
         classSnapshot: classObj || null,
         subclassName: (subclassName || '').trim() || getLocalizedText(classObj?.core?.subclass, 'pt'),
         abilityMethod,
-        baseAbilities: { ...baseAbilities },
-        originBonuses: { ...originBonuses },
-        levelUpBonuses: { ...levelUpBonuses },
-        skillProficiencies: Array.from(new Set(skillProficiencies)),
+        baseAbilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, ...(baseAbilities && typeof baseAbilities === 'object' ? baseAbilities : {}) },
+        originBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0, ...(originBonuses && typeof originBonuses === 'object' ? originBonuses : {}) },
+        levelUpBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0, ...(levelUpBonuses && typeof levelUpBonuses === 'object' ? levelUpBonuses : {}) },
+        skillProficiencies: Array.from(new Set(Array.isArray(skillProficiencies) ? skillProficiencies.filter(Boolean) : [])),
         savingThrowProficiencies: Array.from(new Set(saves)),
         hitDie,
-        hpRollsByLevel: { ...hpRollsByLevel },
+        hpRollsByLevel: { ...(hpRollsByLevel && typeof hpRollsByLevel === 'object' ? hpRollsByLevel : {}) },
         hasToughFeat: !!hasToughFeat,
         maxHp,
         currentHp: maxHp,
@@ -488,9 +491,10 @@ export const applyLevelUpToCharacter = (character, {
 
     const nextLevelUpBonuses = { ...(character.levelUpBonuses || {}) };
     for (const ab of ABILITIES) {
-        const inc = parseInt(asiIncreases?.[ab.key], 10) || 0;
+        const rawInc = parseInt(asiIncreases?.[ab.key], 10) || 0;
+        const inc = Math.max(-10, Math.min(10, rawInc));
         if (inc !== 0) {
-            nextLevelUpBonuses[ab.key] = (nextLevelUpBonuses[ab.key] || 0) + inc;
+            nextLevelUpBonuses[ab.key] = Math.max(-20, Math.min(20, (nextLevelUpBonuses[ab.key] || 0) + inc));
         }
     }
 
@@ -519,7 +523,8 @@ export const applyLevelUpToCharacter = (character, {
     const prevMax = Math.max(0, parseInt(character.maxHp, 10) || 0);
     const hpDelta = Math.max(1, newMaxHp - prevMax);
     const prevCurrent = parseInt(character.currentHp ?? prevMax, 10);
-    const nextCurrentHp = Math.min(newMaxHp, (Number.isNaN(prevCurrent) ? prevMax : prevCurrent) + hpDelta);
+    const safePrevCurrent = Number.isNaN(prevCurrent) ? prevMax : Math.max(0, prevCurrent);
+    const nextCurrentHp = Math.max(0, Math.min(newMaxHp, safePrevCurrent + hpDelta));
 
     const nextFeats = [...(character.feats || [])];
     if (newFeat && newFeat.trim()) {
