@@ -24,6 +24,26 @@ import {
     createDefaultRaceTraits,
     buildHomebrewRaceData
 } from '../src/utils/raceCreatorUtils.js';
+import {
+    ABILITIES,
+    STANDARD_ARRAY,
+    BACKGROUNDS_DATA,
+    SKILLS_LIST,
+    CLASS_SKILL_RULES,
+    getBackgroundSkills,
+    getClassSkillRules,
+    getAbilityModifier,
+    getProficiencyBonus,
+    roll4d6DropLowest,
+    rollAbilityScoreSet,
+    calculateCharacterMaxHp,
+    calculateSuggestedAC,
+    getSpellSlotsForClassLevel,
+    getUnlockedClassFeatures,
+    mergeUniqueById,
+    buildCharacterSheet,
+    applyLevelUpToCharacter
+} from '../src/utils/characterUtils.js';
 import { executeDicePoolRoll, formatPoolFormula, DICE_TYPES } from '../src/utils/diceRoller.js';
 import { generateAdvancedLoot, generateEncounterLoot } from '../src/utils/lootGenerator.js';
 import { getMonsterEnvironments, ENVIRONMENTS_LIST } from '../src/utils/environmentMapper.js';
@@ -562,6 +582,146 @@ test('17. Homebrew Race Creator & Edge-Case Builder Stress Test', () => {
     assert.equal(emptyBuilt.sizeCategory, 'Medium');
     assert.equal(emptyBuilt.traits.length, 1);
     assert.equal(emptyBuilt.lineages.length, 0);
+});
+
+test('18. Character Sheet Creation Engine (Official + Homebrew Races & Classes, 4d6 Roll, HP/AC Math)', () => {
+    assert.equal(ABILITIES.length, 6);
+    assert.deepEqual(STANDARD_ARRAY, [15, 14, 13, 12, 10, 8]);
+    assert.equal(BACKGROUNDS_DATA.length, 16);
+    assert.equal(SKILLS_LIST.length, 18);
+    assert.equal(Object.keys(CLASS_SKILL_RULES).length, 12);
+
+    // Skill restrictions & counters per class (Official + Homebrew)
+    const rogueRules = getClassSkillRules(CLASSES_DATA.find(c => c.id === 'rogue'));
+    assert.equal(rogueRules.count, 4);
+    assert.ok(rogueRules.allowed.includes('stealth') && !rogueRules.allowed.includes('arcana'));
+
+    const bardRules = getClassSkillRules(CLASSES_DATA.find(c => c.id === 'bard'));
+    assert.equal(bardRules.count, 3);
+    assert.equal(bardRules.allowed.length, 18);
+
+    const clericRules = getClassSkillRules(CLASSES_DATA.find(c => c.id === 'cleric'));
+    assert.equal(clericRules.count, 2);
+    assert.ok(clericRules.allowed.includes('religion') && !clericRules.allowed.includes('stealth'));
+
+    const hbSpecificClass = buildHomebrewClassData({
+        name: 'Inquisidor',
+        skills: 'Escolha 3: Investigação, Intuição, Religião ou Intimidação'
+    }, null, generateHomebrewSlug);
+    const hbSpecificRules = getClassSkillRules(hbSpecificClass);
+    assert.equal(hbSpecificRules.count, 3);
+    assert.deepEqual(hbSpecificRules.allowed.sort(), ['insight', 'intimidation', 'investigation', 'religion']);
+
+    assert.deepEqual(getBackgroundSkills('soldier'), ['athletics', 'intimidation']);
+    assert.deepEqual(getBackgroundSkills('custom'), []);
+
+    // 4d6 drop lowest stress bounds over 500 rolls
+    for (let i = 0; i < 500; i++) {
+        const rolled = roll4d6DropLowest();
+        assert.equal(rolled.rolls.length, 4);
+        assert.equal(rolled.kept.length, 3);
+        assert.ok(rolled.total >= 3 && rolled.total <= 18, `Out of bounds 4d6 drop lowest: ${rolled.total}`);
+        assert.equal(rolled.kept.reduce((a, b) => a + b, 0), rolled.total);
+    }
+
+    const pool = rollAbilityScoreSet();
+    assert.equal(pool.length, 6);
+    for (let i = 1; i < pool.length; i++) {
+        assert.ok(pool[i - 1].total >= pool[i].total, 'Rolled pool must be sorted descending');
+    }
+
+    assert.equal(getAbilityModifier(8), -1);
+    assert.equal(getAbilityModifier(10), 0);
+    assert.equal(getAbilityModifier(16), 3);
+    assert.equal(getAbilityModifier(20), 5);
+    assert.equal(getProficiencyBonus(1), 2);
+    assert.equal(getProficiencyBonus(5), 3);
+    assert.equal(getProficiencyBonus(17), 6);
+
+    // Max HP calculation including Dwarf Toughness (+1/lvl) and Tough feat (+2/lvl)
+    const dwarfFighterLvl1 = calculateCharacterMaxHp({ hitDie: 'd10', level: 1, conScore: 14, raceId: 'dwarf', hasToughFeat: true });
+    assert.equal(dwarfFighterLvl1, 10 + 2 + 1 + 2); // 15
+
+    // Unarmored Defense AC calculations
+    assert.equal(calculateSuggestedAC({ classId: 'barbarian', dexScore: 14, conScore: 16, hasShield: true }), 17);
+    assert.equal(calculateSuggestedAC({ classId: 'monk', dexScore: 16, wisScore: 16, hasShield: false }), 16);
+
+    // Homebrew Race + Homebrew Class integration & deduplication
+    const hbRace = buildHomebrewRaceData({ name: 'Dracônico Solar', speed: '35 ft.', darkvision: '60 ft.' }, null, generateHomebrewSlug);
+    const hbClass = buildHomebrewClassData({ name: 'Lâmina Astral', hitDie: 'd10', savingThrows: 'Strength and Constitution', casterType: 'half' }, null, generateHomebrewSlug);
+    const mergedRaces = mergeUniqueById(RACES_DATA, [hbRace], [hbRace]);
+    assert.equal(mergedRaces.length, RACES_DATA.length + 1);
+
+    const sheet = buildCharacterSheet({
+        name: 'Vaelor',
+        role: 'dmpc',
+        level: 3,
+        raceObj: hbRace,
+        classObj: hbClass,
+        abilityMethod: 'manual',
+        baseAbilities: { str: 16, dex: 12, con: 14, int: 10, wis: 12, cha: 8 },
+        originBonuses: { str: 2, dex: 0, con: 1, int: 0, wis: 0, cha: 0 },
+        skillProficiencies: ['athletics', 'perception']
+    });
+
+    assert.equal(sheet.role, 'dmpc');
+    assert.equal(sheet.level, 3);
+    assert.equal(sheet.raceId, hbRace.id);
+    assert.equal(sheet.classId, hbClass.id);
+    assert.equal(sheet.maxHp, (10 + 2) + 2 * (6 + 2)); // Level 1 (12) + Level 2 (8) + Level 3 (8) = 28
+    assert.equal(sheet.currentHp, 28);
+    assert.ok(sheet.savingThrowProficiencies.includes('str') && sheet.savingThrowProficiencies.includes('con'));
+});
+
+test('19. Character Level-Up Engine (DMPC Progression 1 to 20, ASI, Feats & Spell Slots)', () => {
+    const wizardClass = CLASSES_DATA.find(c => c.id === 'wizard');
+    const humanRace = RACES_DATA.find(r => r.id === 'human');
+    assert.ok(wizardClass && humanRace);
+
+    let dmpc = buildCharacterSheet({
+        name: 'Elara DMPC',
+        role: 'dmpc',
+        level: 1,
+        raceObj: humanRace,
+        classObj: wizardClass,
+        baseAbilities: { str: 8, dex: 14, con: 13, int: 15, wis: 12, cha: 10 },
+        originBonuses: { str: 0, dex: 0, con: 0, int: 2, wis: 1, cha: 0 }
+    });
+    assert.equal(dmpc.maxHp, 6 + 1); // 7
+
+    // Level 2 with rolled HP (5)
+    dmpc = applyLevelUpToCharacter(dmpc, { hpRollValue: 5, note: 'Sobreviveu à masmorra' });
+    assert.equal(dmpc.level, 2);
+    assert.equal(dmpc.maxHp, 7 + 5 + 1); // 13
+    assert.equal(dmpc.levelHistory.length, 1);
+
+    // Level 3 with average HP (d6 avg = 4)
+    dmpc = applyLevelUpToCharacter(dmpc, { hpRollValue: null });
+    assert.equal(dmpc.level, 3);
+    assert.equal(dmpc.maxHp, 13 + 4 + 1); // 18
+    assert.deepEqual(getSpellSlotsForClassLevel(wizardClass, 3), { '1': 4, '2': 2 });
+
+    // Level 4 ASI: +1 CON (13 -> 14, mod +1 -> +2 retroactively adds +1 HP/lvl!) and +1 INT (17 -> 18) + Feat
+    dmpc = applyLevelUpToCharacter(dmpc, {
+        hpRollValue: null,
+        asiIncreases: { con: 1, int: 1 },
+        newFeat: 'Conjurador Bélico'
+    });
+    assert.equal(dmpc.level, 4);
+    // Lvl1: 6+2=8, Lvl2: 5+2=7, Lvl3: 4+2=6, Lvl4: 4+2=6 => 27
+    assert.equal(dmpc.maxHp, 27);
+    assert.equal(dmpc.currentHp, 27);
+    assert.equal(dmpc.feats.length, 1);
+    assert.equal(dmpc.feats[0].name, 'Conjurador Bélico');
+    assert.ok(getUnlockedClassFeatures(wizardClass, 4).length > getUnlockedClassFeatures(wizardClass, 1).length);
+
+    // Cap at Level 20
+    while (dmpc.level < 20) {
+        dmpc = applyLevelUpToCharacter(dmpc, { hpRollValue: null });
+    }
+    assert.equal(dmpc.level, 20);
+    const overCap = applyLevelUpToCharacter(dmpc, { hpRollValue: null });
+    assert.equal(overCap.level, 20, 'Level-up must cap strictly at level 20');
 });
 
 

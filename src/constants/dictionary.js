@@ -141,7 +141,22 @@ export const DICTIONARY = {
     homebrewRaceSaved: "Homebrew race saved!", sentToRacesToast: "sent to Races!",
     removedFromRacesToast: "removed from Races!",
     deleteHomebrewRaceConfirm: "Delete this Homebrew race? (It will also be removed from the Races tab)",
-    searchRaceTraits: "Search racial traits or lineages..."
+    searchRaceTraits: "Search racial traits or lineages...",
+    charactersMenu: "Characters & NPCs",
+    newCharacter: "New Sheet", editCharacter: "Edit Sheet", myCharacters: "Saved Sheets",
+    noCharacters: "No character or NPC sheets created yet. Create your first hero, DMPC, or NPC!",
+    characterName: "Character / NPC Name", characterRole: "Sheet Type / Role",
+    startingLevel: "Starting Level", backgroundLabel: "Background / Origin",
+    stepIdentity: "Identity", stepRace: "Race", stepClass: "Class", stepAbilities: "Abilities", stepReview: "Review",
+    rollAbilitiesMode: "Roll 4d6", standardArrayMode: "Standard Array", manualAbilitiesMode: "Manual",
+    rollAll4d6: "Roll 6 Scores (4d6 drop lowest)", originBonusesTitle: "Origin / Background Bonuses (+2/+1 or +1/+1/+1)",
+    skillsProficiencies: "Skill Proficiencies",
+    levelUpBtn: "Level Up", levelUpTitle: "Level Up Character",
+    hpGainLabel: "Hit Points Increase", takeAverageHp: "Take Average", rollHitDieHp: "Roll Hit Die",
+    confirmLevelUp: "Confirm Level Up", longRestBtn: "Long Rest",
+    characterSavedToast: "Character sheet saved!", characterLeveledUpToast: "leveled up!",
+    deleteCharacterConfirm: "Delete this character sheet permanently?",
+    sendCharToCombat: "Send to Combat", searchCharacters: "Search sheets by name, class, or race..."
   },
   pt: {
     generator: "Gerador", encounter: "Encontro", tracker: "Combate", settings: "Sincronização", library: "Escudo do Mestre",
@@ -285,6 +300,21 @@ export const DICTIONARY = {
     homebrewRaceSaved: "Raça Homebrew salva!", sentToRacesToast: "enviada para a aba Raças!",
     removedFromRacesToast: "removida da aba Raças!",
     deleteHomebrewRaceConfirm: "Excluir esta raça Homebrew? (Ela também será removida da aba Raças)",
-    searchRaceTraits: "Buscar traços raciais ou linhagens..."
+    searchRaceTraits: "Buscar traços raciais ou linhagens...",
+    charactersMenu: "Fichas (PJ / NPC)",
+    newCharacter: "Nova Ficha", editCharacter: "Editar Ficha", myCharacters: "Fichas Salvas",
+    noCharacters: "Nenhuma ficha criada ainda. Crie seu primeiro personagem, DMPC ou NPC!",
+    characterName: "Nome do Personagem / NPC", characterRole: "Tipo de Ficha",
+    startingLevel: "Nível Inicial", backgroundLabel: "Antecedente / Origem",
+    stepIdentity: "Identidade", stepRace: "Raça", stepClass: "Classe", stepAbilities: "Atributos", stepReview: "Revisão",
+    rollAbilitiesMode: "Rolar 4d6", standardArrayMode: "Array Padrão", manualAbilitiesMode: "Manual",
+    rollAll4d6: "Rolar 6 Atributos (4d6 descarta menor)", originBonusesTitle: "Bônus de Origem / Antecedente (+2/+1 ou +1/+1/+1)",
+    skillsProficiencies: "Proficiência em Perícias",
+    levelUpBtn: "Subir de Nível", levelUpTitle: "Evolução de Nível (Level Up)",
+    hpGainLabel: "Ganho de Pontos de Vida", takeAverageHp: "Usar Média Fixa", rollHitDieHp: "Rolar Dado de Vida",
+    confirmLevelUp: "Confirmar Subida de Nível", longRestBtn: "Descanso Longo",
+    characterSavedToast: "Ficha salva com sucesso!", characterLeveledUpToast: "subiu de nível!",
+    deleteCharacterConfirm: "Excluir esta ficha permanentemente?",
+    sendCharToCombat: "Enviar p/ Combate", searchCharacters: "Buscar fichas por nome, classe ou raça..."
   }
 };

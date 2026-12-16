@@ -14,6 +14,7 @@ import { ItemsScreen } from './screens/ItemsScreen';
 import { GrimoireScreen } from './screens/GrimoireScreen';
 import { ClassesScreen } from './screens/ClassesScreen';
 import { RacesScreen } from './screens/RacesScreen';
+import { CharactersScreen } from './screens/CharactersScreen';
 import { DiceRollerScreen } from './screens/DiceRollerScreen';
 import { DMScreenTab } from './screens/DMScreenTab';
 import { MenuScreen } from './screens/MenuScreen';
@@ -65,6 +66,7 @@ const AppContent = () => {
         {currentRoute === 'grimoire' && <GrimoireScreen />}
         {currentRoute === 'classes' && <ClassesScreen />}
         {currentRoute === 'races' && <RacesScreen />}
+        {currentRoute === 'characters' && <CharactersScreen onNavigate={setCurrentRoute} />}
         {currentRoute === 'dice' && <DiceRollerScreen />}
         {currentRoute === 'library' && <DMScreenTab />}
         {currentRoute === 'menu' && <MenuScreen />}

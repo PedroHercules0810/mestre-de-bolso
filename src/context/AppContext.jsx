@@ -121,6 +121,16 @@ export const AppProvider = ({ children }) => {
       return [];
     }
   });
+  const [characters, setCharacters] = useState(() => {
+    try {
+      const saved = localStorage.getItem('mestre_characters');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      console.error("Failed to load characters", e);
+      return [];
+    }
+  });
 
   useEffect(() => {
     try {
@@ -201,6 +211,14 @@ export const AppProvider = ({ children }) => {
       console.error("Failed to save compendium races", e);
     }
   }, [compendiumRaces]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mestre_characters', JSON.stringify(characters));
+    } catch (e) {
+      console.error("Failed to save characters", e);
+    }
+  }, [characters]);
   
   const [debugLogs, setDebugLogs] = useState(["[SISTEMA] Aguardando ações..."]);
   const t = DICTIONARY[lang];
@@ -662,11 +680,38 @@ export const AppProvider = ({ children }) => {
       return true;
   };
 
+  const addCharacterToTracker = (character) => {
+      if (!character) return;
+      const baseDex = (parseInt(character.baseAbilities?.dex, 10) || 10)
+          + (parseInt(character.originBonuses?.dex, 10) || 0)
+          + (parseInt(character.levelUpBonuses?.dex, 10) || 0);
+      const dexMod = Math.floor((baseDex - 10) / 2);
+      const initRoll = Math.floor(Math.random() * 20) + 1 + dexMod;
+      const maxHp = Math.max(1, parseInt(character.maxHp, 10) || 10);
+      const parsedCurrentHp = parseInt(character.currentHp ?? maxHp, 10);
+      const currentHp = Math.max(0, Math.min(maxHp, Number.isNaN(parsedCurrentHp) ? maxHp : parsedCurrentHp));
+      const newEntity = {
+          id: `char-${character.id}-${Date.now()}`,
+          originalName: character.name,
+          name: `${character.name} (Nv.${character.level || 1})`,
+          initiative: initRoll,
+          hp: currentHp,
+          maxHp,
+          ac: parseInt(character.ac, 10) || 10,
+          isPlayer: character.role !== 'villain',
+          conditions: []
+      };
+      const newTracker = [...tracker, newEntity].sort((a, b) => b.initiative - a.initiative);
+      setTracker(newTracker);
+      showToast(`${character.name} ${t.addedToTracker}`);
+      if (currentTurn === -1) setCurrentTurn(0);
+  };
+
   return (
     <AppContext.Provider value={{
       lang, setLang, unitSystem, setUnitSystem, t, monsters, items, spells, syncData, isSyncing, debugLogs, addLog,
       generateEncounter, encounter, setEncounter, encounterError, setEncounterError,
-      addMonsterToEncounter, updateMonsterCount, addDirectlyToTracker,
+      addMonsterToEncounter, updateMonsterCount, addDirectlyToTracker, addCharacterToTracker,
       tracker, setTracker, addToTracker, currentTurn, setCurrentTurn, round, setRound,
       toastMsg, setToastMsg, itemsTab, setItemsTab,
       campaigns, setCampaigns, addEncounterToCampaign,
@@ -675,6 +720,7 @@ export const AppProvider = ({ children }) => {
       homebrewSpells, setHomebrewSpells, sendHomebrewToGrimoire, removeSpellFromGrimoire,
       homebrewClasses, setHomebrewClasses, compendiumClasses, sendHomebrewToClasses, removeClassFromCompendium,
       homebrewRaces, setHomebrewRaces, compendiumRaces, sendHomebrewToRaces, removeRaceFromCompendium,
+      characters, setCharacters,
       showToast
     }}>
       {children}

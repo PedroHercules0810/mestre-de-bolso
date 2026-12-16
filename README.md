@@ -72,15 +72,14 @@ Acompanhe o que já foi feito e o que vem por aí. Sugestões são bem-vindas na
 - [x] Switch entre metros e pés
 - [x] Classes e Homebrew de classes
 - [x] Raças e Homebrew de raças
+- [x] Criador de fichas de personagens, DMPCs e NPCs (com evolução de nível)
+- [x] Rolador de dados integrado
 
 ### 🚧 Em desenvolvimento
 
-- [ ] Criador de fichas de personagens e NPC
-- [ ] Rolador de dados integrado
-
+- [ ] Backup / exportação e importação de campanhas
 
 ### 📌 Planejado
-- [ ] Backup / exportação e importação de campanhas
 - [ ] Gerador de masmorras / locais
 - [ ] Publicação na Google Play
 
