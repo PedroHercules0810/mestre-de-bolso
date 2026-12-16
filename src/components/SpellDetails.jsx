@@ -91,13 +91,16 @@ const formatComponents = (spell) => {
 
 export const SpellDetailsCard = ({ spell, lang, t }) => {
     const { unitSystem = 'm' } = useAppContext() || {};
-    const rawDesc = safeText(spell.desc);
-    const rawHigher = safeText(spell.higher_level);
+    const rawDesc = safeText(spell?.desc);
+    const rawHigher = safeText(spell?.higher_level);
     const { text: translatedDesc, isNeural } = useSmartDescription(rawDesc, lang);
     const { text: translatedHigher } = useSmartDescription(rawHigher, lang);
 
-    const levelNum = Number(spell.level ?? spell.level_int ?? 0);
-    const schoolRaw = typeof spell.school === 'object' ? (spell.school?.name || spell.school?.key || '') : String(spell.school || '');
+    if (!spell || typeof spell !== 'object') return null;
+
+    const parsedLevel = parseInt(spell.level ?? spell.level_int ?? 0, 10);
+    const levelNum = Number.isNaN(parsedLevel) ? 0 : Math.max(0, Math.min(9, parsedLevel));
+    const schoolRaw = spell.school && typeof spell.school === 'object' ? (spell.school.name || spell.school.key || '') : String(spell.school || '');
     const schoolLabel = translateTerm(schoolRaw, lang);
 
     const levelSchoolSubtitle = lang === 'pt'
@@ -105,9 +108,12 @@ export const SpellDetailsCard = ({ spell, lang, t }) => {
         : (levelNum === 0 ? `${schoolLabel} Cantrip` : `Level ${levelNum} ${schoolLabel}`);
 
     const classesList = Array.isArray(spell.classes)
-        ? spell.classes.map(c => typeof c === 'object' ? (c.name || c.key) : String(c))
+        ? spell.classes
+            .filter(Boolean)
+            .map(c => (c && typeof c === 'object' ? (c.name || c.key || '') : String(c)))
+            .filter(Boolean)
         : spell.dnd_class
-            ? String(spell.dnd_class).split(',').map(s => s.trim())
+            ? String(spell.dnd_class).split(',').map(s => s.trim()).filter(Boolean)
             : [];
 
     return (

@@ -72,7 +72,7 @@ export const calculateItemPower = ({
     spellEffectTier = 0,     // 0 (Cosmético/Truque), 1 (1º-2º círculo), 2 (3º-4º), 3 (5º-6º), 4 (7º-8º), 5 (9º círculo)
     category = 'Weapon',
     requiresAttunement = false
-}) => {
+} = {}) => {
     if (!autoRarity) {
         const entry = RARITY_TABLE.find(r => r.id.toLowerCase() === String(manualRarity).toLowerCase()) || RARITY_TABLE[1];
         return {
@@ -87,9 +87,9 @@ export const calculateItemPower = ({
         };
     }
 
-    const bonus = parseInt(magicBonus) || 0;
-    const dmgTier = parseInt(extraDamageTier) || 0;
-    const spellTier = parseInt(spellEffectTier) || 0;
+    const bonus = Math.max(0, Math.min(10, parseInt(magicBonus, 10) || 0));
+    const dmgTier = Math.max(0, Math.min(5, parseInt(extraDamageTier, 10) || 0));
+    const spellTier = Math.max(0, Math.min(5, parseInt(spellEffectTier, 10) || 0));
 
     // 1. Índice base pelo Bônus Mágico (+1 = Uncommon [1], +2 = Rare [2], +3 = Very Rare [3], +4 = Legendary [4])
     // Nota DMG: Armaduras +1 começam em Rare (2), +2 em Very Rare (3), +3 em Legendary (4)

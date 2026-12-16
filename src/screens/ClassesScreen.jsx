@@ -22,6 +22,12 @@ const CLASS_ICONS = {
     paladin: Shield
 };
 
+const getLoc = (val, lang = 'pt') => {
+    if (!val) return '';
+    if (typeof val === 'string') return val;
+    return val[lang] || val.pt || val.en || '';
+};
+
 export const ClassesScreen = () => {
     const { lang, unitSystem = 'm', t, compendiumClasses, removeClassFromCompendium } = useAppContext();
     const [selectedClassId, setSelectedClassId] = useState('barbarian');
@@ -30,9 +36,11 @@ export const ClassesScreen = () => {
     const [showTable, setShowTable] = useState(true);
     const [collapsedLevels, setCollapsedLevels] = useState({});
 
-    const allClasses = [...CLASSES_DATA, ...(Array.isArray(compendiumClasses) ? compendiumClasses : [])];
+    const allClasses = [...CLASSES_DATA, ...(Array.isArray(compendiumClasses) ? compendiumClasses.filter(c => c && c.id) : [])];
     const activeClass = allClasses.find(c => c.id === selectedClassId) || allClasses[0];
-    const ActiveIcon = CLASS_ICONS[activeClass.id] || Award;
+    const ActiveIcon = CLASS_ICONS[activeClass?.id] || Award;
+    const classLevels = Array.isArray(activeClass?.levels) ? activeClass.levels : [];
+    const classExtraCols = Array.isArray(activeClass?.extraColumns) ? activeClass.extraColumns : [];
 
     const toggleLevelSection = (lvl) => {
         setCollapsedLevels(prev => ({
@@ -48,16 +56,16 @@ export const ClassesScreen = () => {
         setCollapsedLevels(all);
     };
 
-    const filteredLevels = activeClass.levels.filter(lvlObj => {
+    const filteredLevels = classLevels.filter(lvlObj => {
         const matchesLvl = levelFilter === 'Any' || lvlObj.level === parseInt(levelFilter, 10);
         if (!matchesLvl) return false;
         if (!searchTerm.trim()) return true;
         const q = searchTerm.toLowerCase();
-        return lvlObj.features.some(f =>
-            f.name.pt.toLowerCase().includes(q) ||
-            f.name.en.toLowerCase().includes(q) ||
-            f.desc.pt.toLowerCase().includes(q) ||
-            f.desc.en.toLowerCase().includes(q)
+        return (Array.isArray(lvlObj.features) ? lvlObj.features : []).some(f =>
+            getLoc(f?.name, 'pt').toLowerCase().includes(q) ||
+            getLoc(f?.name, 'en').toLowerCase().includes(q) ||
+            getLoc(f?.desc, 'pt').toLowerCase().includes(q) ||
+            getLoc(f?.desc, 'en').toLowerCase().includes(q)
         );
     });
 
@@ -115,7 +123,7 @@ export const ClassesScreen = () => {
                                     </span>
                                 </div>
                                 <div className="font-bold text-[11px] leading-tight truncate w-full">
-                                    {cls.name[lang] || cls.name.pt}
+                                    {getLoc(cls.name, lang)}
                                 </div>
                             </button>
                         );
@@ -134,7 +142,7 @@ export const ClassesScreen = () => {
                             <div>
                                 <div className="flex items-center gap-2 flex-wrap">
                                     <h2 className="text-xl font-black text-white tracking-tight leading-none">
-                                        {activeClass.name[lang] || activeClass.name.pt}
+                                        {getLoc(activeClass.name, lang)}
                                     </h2>
                                     {activeClass.isHomebrew && (
                                         <span className="text-[9px] font-black bg-[#FF1457]/20 text-[#FF1457] px-2 py-0.5 rounded-full border border-[#FF1457]/40 uppercase">
@@ -143,12 +151,12 @@ export const ClassesScreen = () => {
                                     )}
                                 </div>
                                 <span className="text-[10px] font-bold uppercase tracking-widest text-[#FF1457]">
-                                    {activeClass.core.subclass[lang] || activeClass.core.subclass.pt}
+                                    {getLoc(activeClass.core?.subclass, lang)}
                                 </span>
                             </div>
                         </div>
                         <p className="text-xs text-gray-300 mt-2.5 leading-relaxed">
-                            {activeClass.tagline[lang] || activeClass.tagline.pt}
+                            {getLoc(activeClass.tagline, lang)}
                         </p>
                         {activeClass.isHomebrew && (
                             <button
@@ -183,7 +191,7 @@ export const ClassesScreen = () => {
                                 {lang === 'pt' ? 'Atributo Primário' : 'Primary Ability'}
                             </span>
                             <span className="font-bold text-white mt-0.5 block">
-                                {activeClass.core.primaryAbility[lang]}
+                                {getLoc(activeClass.core?.primaryAbility, lang)}
                             </span>
                         </div>
                         <div className="bg-[#35313B] p-2.5 rounded-xl border border-[#453745]">
@@ -191,7 +199,7 @@ export const ClassesScreen = () => {
                                 {lang === 'pt' ? 'Salvaguardas' : 'Saving Throws'}
                             </span>
                             <span className="font-bold text-white mt-0.5 block">
-                                {activeClass.core.savingThrows[lang]}
+                                {getLoc(activeClass.core?.savingThrows, lang)}
                             </span>
                         </div>
                     </div>
@@ -202,7 +210,7 @@ export const ClassesScreen = () => {
                                 <Heart size={11} /> {lang === 'pt' ? 'Pontos de Vida' : 'Hit Points'}
                             </span>
                             <p className="text-gray-200 text-[11px] leading-relaxed mt-0.5">
-                                {activeClass.core.hitPoints[lang]}
+                                {getLoc(activeClass.core?.hitPoints, lang)}
                             </p>
                         </div>
                         <div className="border-t border-[#453745] pt-1.5">
@@ -210,7 +218,7 @@ export const ClassesScreen = () => {
                                 {lang === 'pt' ? 'Perícias Iniciais' : 'Skill Proficiencies'}
                             </span>
                             <p className="text-gray-200 text-[11px] leading-relaxed mt-0.5">
-                                {activeClass.core.skills[lang]}
+                                {getLoc(activeClass.core?.skills, lang)}
                             </p>
                         </div>
                         <div className="border-t border-[#453745] pt-1.5 grid grid-cols-2 gap-2">
@@ -218,21 +226,21 @@ export const ClassesScreen = () => {
                                 <span className="text-[10px] font-bold uppercase text-[#FF1457] block">
                                     {lang === 'pt' ? 'Armas' : 'Weapons'}
                                 </span>
-                                <p className="text-gray-200 text-[11px] mt-0.5">{activeClass.core.weapons[lang]}</p>
+                                <p className="text-gray-200 text-[11px] mt-0.5">{getLoc(activeClass.core?.weapons, lang)}</p>
                             </div>
                             <div>
                                 <span className="text-[10px] font-bold uppercase text-[#FF1457] block">
                                     {lang === 'pt' ? 'Armaduras' : 'Armor'}
                                 </span>
-                                <p className="text-gray-200 text-[11px] mt-0.5">{activeClass.core.armor[lang]}</p>
+                                <p className="text-gray-200 text-[11px] mt-0.5">{getLoc(activeClass.core?.armor, lang)}</p>
                             </div>
                         </div>
-                        {activeClass.core.tools[lang] !== 'Nenhuma' && activeClass.core.tools[lang] !== 'None' && (
+                        {getLoc(activeClass.core?.tools, lang) && getLoc(activeClass.core?.tools, lang) !== 'Nenhuma' && getLoc(activeClass.core?.tools, lang) !== 'None' && (
                             <div className="border-t border-[#453745] pt-1.5">
                                 <span className="text-[10px] font-bold uppercase text-[#FF1457] block">
                                     {lang === 'pt' ? 'Ferramentas' : 'Tools'}
                                 </span>
-                                <p className="text-gray-200 text-[11px] mt-0.5">{activeClass.core.tools[lang]}</p>
+                                <p className="text-gray-200 text-[11px] mt-0.5">{getLoc(activeClass.core?.tools, lang)}</p>
                             </div>
                         )}
                     </div>
@@ -251,8 +259,8 @@ export const ClassesScreen = () => {
                         <div>
                             <h3 className="text-xs font-black uppercase tracking-wider text-white">
                                 {lang === 'pt'
-                                    ? `Tabela de Progressão: ${activeClass.name.pt}`
-                                    : `${activeClass.name.en} Progression Table`}
+                                    ? `Tabela de Progressão: ${getLoc(activeClass.name, 'pt')}`
+                                    : `${getLoc(activeClass.name, 'en')} Progression Table`}
                             </h3>
                             <p className="text-[10px] text-gray-300">
                                 {lang === 'pt'
@@ -280,15 +288,15 @@ export const ClassesScreen = () => {
                                     <th className="py-2.5 px-2.5 min-w-[155px]">
                                         {lang === 'pt' ? 'Características da Classe' : 'Class Features'}
                                     </th>
-                                    {activeClass.extraColumns.map(col => (
+                                    {classExtraCols.map(col => (
                                         <th key={col.key} className="py-2.5 px-2 text-center whitespace-nowrap">
-                                            {col.label[lang]}
+                                            {getLoc(col.label, lang)}
                                         </th>
                                     ))}
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-[#453745]/60">
-                                {activeClass.levels.map((row, idx) => (
+                                {classLevels.map((row, idx) => (
                                     <tr
                                         key={row.level}
                                         onClick={() => handleRowClick(row.level)}
@@ -303,14 +311,14 @@ export const ClassesScreen = () => {
                                             {row.profBonus}
                                         </td>
                                         <td className="py-2 px-2.5 font-semibold text-white">
-                                            {row.features.map(f => f.name[lang]).join(', ')}
+                                            {(row.features || []).map(f => getLoc(f?.name, lang)).join(', ')}
                                         </td>
-                                        {activeClass.extraColumns.map(col => (
+                                        {classExtraCols.map(col => (
                                             <td
                                                 key={col.key}
                                                 className="py-2 px-2 text-center font-bold text-gray-300 whitespace-nowrap"
                                             >
-                                                {formatDistanceUnits(row.extra[col.key] || '—', unitSystem)}
+                                                {formatDistanceUnits(row.extra?.[col.key] || '—', unitSystem)}
                                             </td>
                                         ))}
                                     </tr>
@@ -350,7 +358,7 @@ export const ClassesScreen = () => {
                             className="w-full h-full bg-[#2B2C30] border border-[#453745] text-gray-200 rounded-xl px-2.5 py-2 outline-none focus:border-[#FF1457] font-bold text-xs"
                         >
                             <option value="Any">{t.anyLevel}</option>
-                            {activeClass.levels.map(l => (
+                            {classLevels.map(l => (
                                 <option key={l.level} value={String(l.level)}>
                                     {lang === 'pt' ? `${l.level}º Nível` : `Level ${l.level}`}
                                 </option>
@@ -411,7 +419,7 @@ export const ClassesScreen = () => {
                                             </span>
                                         </div>
                                         <p className="text-[11px] text-gray-300 truncate mt-0.5">
-                                            {lvlObj.features.map(f => f.name[lang]).join(' • ')}
+                                            {(lvlObj.features || []).map(f => getLoc(f?.name, lang)).join(' • ')}
                                         </p>
                                     </div>
                                 </div>
@@ -424,28 +432,28 @@ export const ClassesScreen = () => {
                                 <div className="p-3.5 bg-[#2B2C30]/80 border-t border-[#453745] space-y-2.5">
                                     {/* Resumo Rápido das Colunas da Tabela naquele Nível */}
                                     <div className="flex flex-wrap gap-1.5 pb-1">
-                                        {activeClass.extraColumns.map(col => (
+                                        {classExtraCols.map(col => (
                                             <span
                                                 key={col.key}
                                                 className="text-[10px] font-bold bg-[#35313B] text-gray-300 px-2.5 py-1 rounded-lg border border-[#453745]"
                                             >
-                                                <strong className="text-[#FF1457]">{col.label[lang]}:</strong>{' '}
-                                                {formatDistanceUnits(lvlObj.extra[col.key] || '—', unitSystem)}
+                                                <strong className="text-[#FF1457]">{getLoc(col.label, lang)}:</strong>{' '}
+                                                {formatDistanceUnits(lvlObj.extra?.[col.key] || '—', unitSystem)}
                                             </span>
                                         ))}
                                     </div>
 
-                                    {lvlObj.features.map((feat, fIdx) => (
+                                    {(lvlObj.features || []).map((feat, fIdx) => (
                                         <div
                                             key={fIdx}
                                             className="bg-[#35313B] p-3 rounded-xl border border-[#453745] space-y-1"
                                         >
                                             <h5 className="font-bold text-white text-sm flex items-center gap-1.5">
                                                 <span className="w-1.5 h-1.5 rounded-full bg-[#FF1457]" />
-                                                {formatDistanceUnits(feat.name[lang], unitSystem)}
+                                                {formatDistanceUnits(getLoc(feat?.name, lang), unitSystem)}
                                             </h5>
                                             <p className="text-xs text-gray-300 leading-relaxed">
-                                                {formatDistanceUnits(feat.desc[lang], unitSystem)}
+                                                {formatDistanceUnits(getLoc(feat?.desc, lang), unitSystem)}
                                             </p>
                                         </div>
                                     ))}

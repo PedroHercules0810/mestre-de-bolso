@@ -34,6 +34,7 @@ const getLoc = (val, lang) => {
 };
 
 export const RaceFullPreviewCard = ({ raceObj, lang, unitSystem = 'm' }) => {
+    if (!raceObj || typeof raceObj !== 'object') return null;
     return (
         <div className="space-y-3">
             <div className="bg-[#2B2C30] p-3.5 rounded-2xl border border-[#453745] space-y-2.5">
@@ -223,7 +224,13 @@ export const HomebrewRaceCreator = () => {
     const handleEditHomebrewRace = (race) => {
         setEditingRaceId(race.id);
         if (race.homebrew_meta?.rawForm) {
-            setRaceForm(race.homebrew_meta.rawForm);
+            const raw = race.homebrew_meta.rawForm;
+            setRaceForm({
+                ...createInitialRaceForm(lang),
+                ...raw,
+                traits: Array.isArray(raw.traits) ? raw.traits : createDefaultRaceTraits(lang),
+                lineages: Array.isArray(raw.lineages) ? raw.lineages : []
+            });
         } else {
             setRaceForm({
                 ...createInitialRaceForm(lang),

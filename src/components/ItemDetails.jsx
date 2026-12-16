@@ -7,8 +7,10 @@ import { useSmartDescription } from '../services/translatorService';
 
 export const ItemDetailsCard = ({ item, lang }) => {
     const { unitSystem = 'm' } = useAppContext() || {};
-    const rawDesc = safeText(item.desc);
+    const rawDesc = safeText(item?.desc);
     const { text: translatedDesc, isNeural } = useSmartDescription(rawDesc, lang);
+
+    if (!item || typeof item !== 'object') return null;
 
     const attunementText = item.requires_attunement
         ? (lang === 'pt'

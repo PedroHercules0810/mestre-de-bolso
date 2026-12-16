@@ -7,8 +7,11 @@ export const STORE_ITEMS = 'items';
 export const STORE_SPELLS = 'spells';
 export const STORE_TRANSLATIONS = 'translations';
 
+let cachedDbPromise = null;
+
 export const initDB = () => {
-  return new Promise((resolve, reject) => {
+  if (cachedDbPromise) return cachedDbPromise;
+  cachedDbPromise = new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 5);
     request.onupgradeneeded = (event) => {
       const db = event.target.result;
@@ -25,31 +28,47 @@ export const initDB = () => {
         db.createObjectStore(STORE_TRANSLATIONS, { keyPath: 'key' });
       }
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onclose = () => { cachedDbPromise = null; };
+      db.onversionchange = () => { db.close(); cachedDbPromise = null; };
+      resolve(db);
+    };
+    request.onerror = () => {
+      cachedDbPromise = null;
+      reject(request.error);
+    };
   });
+  return cachedDbPromise;
 };
 
 export const saveDataToDB = async (storeName, dataList) => {
+  if (!Array.isArray(dataList) || dataList.length === 0) return 0;
   const db = await initDB();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(storeName, 'readwrite');
     const store = transaction.objectStore(storeName);
     
     let count = 0;
-    dataList.forEach(item => {
+    dataList.forEach((rawItem, idx) => {
+        if (!rawItem || typeof rawItem !== 'object') return;
+        const item = { ...rawItem };
+
         if (storeName !== STORE_TRANSLATIONS) {
             let uniqueSlug = item.slug || item.key;
             if (!uniqueSlug) {
-                uniqueSlug = String(item.name || "unknown").toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                const base = String(item.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+                uniqueSlug = base || `unknown-${Date.now()}-${idx}`;
             }
             item.slug = uniqueSlug;
+        } else if (!item.key) {
+            return;
         }
         
         if (storeName === STORE_MONSTERS) {
             if (item.xp !== undefined && item.xp !== null) {
                 const rawXp = typeof item.xp === 'string' ? item.xp.replace(/\D/g, '') : item.xp;
-                item.xp = parseInt(rawXp) || 0;
+                item.xp = parseInt(rawXp, 10) || 0;
             } 
             else if (item.challenge_rating !== undefined && item.challenge_rating !== null) {
                 const cleanCR = String(item.challenge_rating).split(' ')[0];

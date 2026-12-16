@@ -70,15 +70,17 @@ export const EncounterScreen = ({ onNavigate }) => {
       </div>
 
       <div className="space-y-3 mb-6">
-        {encounter.monsters.map((m, idx) => (
-          <div key={idx} className="bg-[#35313B] rounded-xl overflow-hidden border border-[#453745] shadow-md transition-all">
+        {encounter.monsters.map((m, idx) => {
+          const mKey = m.slug || idx;
+          return (
+          <div key={mKey} className="bg-[#35313B] rounded-xl overflow-hidden border border-[#453745] shadow-md transition-all">
             <div className={`p-4 flex flex-col gap-3 ${m.isBoss ? 'border-l-4 border-[#FF1457]' : ''}`}>
                 <div className="flex items-center justify-between">
-                    <div className="flex-1 cursor-pointer flex items-center gap-2" onClick={() => setExpanded({ ...expanded, [idx]: !expanded[idx] })}>
+                    <div className="flex-1 cursor-pointer flex items-center gap-2" onClick={() => setExpanded({ ...expanded, [mKey]: !expanded[mKey] })}>
                         <h3 className="font-bold text-white leading-tight flex items-center gap-2">
                             {translateName(safeText(m.name), lang)} {m.isBoss && <Skull size={14} className="text-[#FF1457]"/>}
                         </h3>
-                        {expanded[idx] ? <X size={16} className="text-gray-500"/> : <ArrowRight size={16} className="rotate-90 text-gray-500" />}
+                        {expanded[mKey] ? <X size={16} className="text-gray-500"/> : <ArrowRight size={16} className="rotate-90 text-gray-500" />}
                     </div>
                     
                     <div className="flex items-center bg-[#2B2C30] rounded-lg p-1 border border-[#453745] ml-2">
@@ -90,13 +92,14 @@ export const EncounterScreen = ({ onNavigate }) => {
                 <div className="text-xs text-gray-400">CR {safeText(m.challenge_rating)} • {m.xp} XP / un</div>
             </div>
             
-            {expanded[idx] && (
+            {expanded[mKey] && (
               <div className="p-4 bg-[#2B2C30] border-t border-[#453745]">
                 <StatBlock monster={m} lang={lang} />
               </div>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="space-y-2">

@@ -64,7 +64,7 @@ export const executeDicePoolRoll = ({
     modifier = 0,
     rollMode = 'normal', // 'normal' | 'advantage' | 'disadvantage'
     rng = Math.random
-}) => {
+} = {}) => {
     const mod = Math.max(-100000, Math.min(100000, parseInt(modifier, 10) || 0));
     const mode = ['normal', 'advantage', 'disadvantage'].includes(rollMode) ? rollMode : 'normal';
 

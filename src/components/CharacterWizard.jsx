@@ -142,7 +142,7 @@ export const CharacterWizard = ({ editingChar = null, onSave, onCancel }) => {
         hasShield: form.hasShield
     });
     const effectiveAc = form.manualAc !== '' && !Number.isNaN(parseInt(form.manualAc, 10))
-        ? Math.max(1, parseInt(form.manualAc, 10))
+        ? Math.max(1, Math.min(99, parseInt(form.manualAc, 10)))
         : suggestedAc;
 
     const totalOriginPoints = Object.values(form.originBonuses).reduce((s, v) => s + (parseInt(v, 10) || 0), 0);
@@ -183,6 +183,7 @@ export const CharacterWizard = ({ editingChar = null, onSave, onCancel }) => {
     };
 
     const handleSelectRace = (race) => {
+        if (!race) return;
         const firstLineage = Array.isArray(race.lineages) && race.lineages.length > 0
             ? getLocalizedText(race.lineages[0].name, lang)
             : '';
@@ -194,6 +195,7 @@ export const CharacterWizard = ({ editingChar = null, onSave, onCancel }) => {
     };
 
     const handleSelectClass = (cls) => {
+        if (!cls) return;
         const rules = getClassSkillRules(cls);
         setForm(prev => {
             const currentBgSkills = getBackgroundSkills(prev.backgroundId);

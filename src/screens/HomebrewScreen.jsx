@@ -304,7 +304,9 @@ export const HomebrewScreen = ({ onNavigate }) => {
     const buildMonsterObject = () => {
         const cleanName = form.name.trim() || (lang === 'pt' ? 'Monstro Homebrew' : 'Homebrew Monster');
         const slug = editingSlug || generateHomebrewSlug('hb', cleanName);
-        const wisMod = Math.floor(((parseInt(form.wis) || 10) - 10) / 2);
+        const clampStat = (v) => Math.max(1, Math.min(30, parseInt(v, 10) || 10));
+        const wisVal = clampStat(form.wis);
+        const wisMod = Math.floor((wisVal - 10) / 2);
 
         return {
             slug,
@@ -313,24 +315,24 @@ export const HomebrewScreen = ({ onNavigate }) => {
             size: form.size,
             type: form.type,
             alignment: form.alignment,
-            armor_class: parseInt(form.ac) || 10,
+            armor_class: Math.max(1, Math.min(99, parseInt(form.ac, 10) || 10)),
             armor_detail: form.armorDetail.trim() || undefined,
-            hit_points: parseInt(form.hp) || 10,
+            hit_points: Math.max(1, Math.min(99999, parseInt(form.hp, 10) || 10)),
             hit_dice: form.hitDice.trim() || undefined,
             speed: form.speed.trim() || '30 ft.',
             challenge_rating: crResult.cr,
             xp: crResult.xp,
             proficiency_bonus: crResult.proficiencyBonus,
             ability_scores: {
-                strength: parseInt(form.str) || 10,
-                dexterity: parseInt(form.dex) || 10,
-                constitution: parseInt(form.con) || 10,
-                intelligence: parseInt(form.int) || 10,
-                wisdom: parseInt(form.wis) || 10,
-                charisma: parseInt(form.cha) || 10
+                strength: clampStat(form.str),
+                dexterity: clampStat(form.dex),
+                constitution: clampStat(form.con),
+                intelligence: clampStat(form.int),
+                wisdom: wisVal,
+                charisma: clampStat(form.cha)
             },
             passive_perception: 10 + wisMod,
-            darkvision_range: parseInt(form.darkvision) || null,
+            darkvision_range: Math.max(0, Math.min(999, parseInt(form.darkvision, 10) || 0)) || null,
             damage_resistances: form.resistances.trim() || '',
             damage_immunities: form.immunities.trim() || '',
             languages: form.languages.trim() || '',
@@ -387,7 +389,7 @@ export const HomebrewScreen = ({ onNavigate }) => {
         setForm({
             name: m.name || '',
             size: m.size || 'Medium',
-            type: typeof m.type === 'object' ? (m.type.name || 'Humanoid') : (m.type || 'Humanoid'),
+            type: m.type && typeof m.type === 'object' ? (m.type.name || 'Humanoid') : (m.type || 'Humanoid'),
             alignment: m.alignment || 'Unaligned',
             ac: m.armor_class || 10,
             armorDetail: m.armor_detail || '',
@@ -636,9 +638,12 @@ export const HomebrewScreen = ({ onNavigate }) => {
 
     const handleEditHomebrewSpell = (spell) => {
         setEditingSpellSlug(spell.slug);
-        const schoolName = typeof spell.school === 'object' ? (spell.school?.name || 'Evocation') : (spell.school || 'Evocation');
+        const schoolName = spell.school && typeof spell.school === 'object' ? (spell.school.name || 'Evocation') : (spell.school || 'Evocation');
         const classList = Array.isArray(spell.classes)
-            ? spell.classes.map(c => typeof c === 'object' ? c.name : String(c))
+            ? spell.classes
+                .filter(Boolean)
+                .map(c => (c && typeof c === 'object' ? (c.name || '') : String(c)))
+                .filter(Boolean)
             : ['Wizard'];
         setSpellForm({
             name: spell.name || '',

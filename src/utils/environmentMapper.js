@@ -216,7 +216,7 @@ export const getMonsterEnvironments = (monster) => {
             : [];
 
     rawEnvs.forEach(e => {
-        const val = typeof e === 'object' ? (e.name || e.key || '') : String(e || '');
+        const val = e && typeof e === 'object' ? (e.name || e.key || '') : String(e || '');
         const norm = normalizeSingleEnv(val);
         if (norm) envSet.add(norm);
     });
@@ -226,7 +226,7 @@ export const getMonsterEnvironments = (monster) => {
     }
 
     const name = safeText(monster.name).toLowerCase().trim();
-    const type = (typeof monster.type === 'object' ? safeText(monster.type.name || monster.type.key) : safeText(monster.type)).toLowerCase();
+    const type = (monster.type && typeof monster.type === 'object' ? safeText(monster.type.name || monster.type.key) : safeText(monster.type)).toLowerCase();
 
     // 2. Verifica na tabela oficial do DMG (match exato ou parcial por família)
     if (DMG_ENVIRONMENT_BY_NAME[name]) {

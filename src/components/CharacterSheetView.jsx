@@ -49,6 +49,8 @@ export const CharacterSheetView = ({ character, onUpdateCharacter, onEdit, onBac
     const [newFeatName, setNewFeatName] = useState('');
     const [levelNote, setLevelNote] = useState('');
 
+    if (!character || typeof character !== 'object') return null;
+
     const allRaces = mergeUniqueById(RACES_DATA, compendiumRaces, homebrewRaces);
     const allClasses = mergeUniqueById(CLASSES_DATA, compendiumClasses, homebrewClasses);
 

@@ -18,7 +18,9 @@ export const DiceRollerScreen = () => {
         try {
             const saved = localStorage.getItem('mestre_dice_history');
             const parsed = saved ? JSON.parse(saved) : [];
-            return Array.isArray(parsed) ? parsed.slice(0, 20) : [];
+            return Array.isArray(parsed)
+                ? parsed.filter(item => item && typeof item === 'object').slice(0, 20)
+                : [];
         } catch {
             return [];
         }
@@ -177,14 +179,14 @@ export const DiceRollerScreen = () => {
 
                         {/* Detalhamento Visual de Cada Dado Rolado */}
                         <div className="space-y-2 bg-[#2B2C30]/90 p-3 rounded-xl border border-[#453745]">
-                            {lastResult.groups.map(grp => (
+                            {(lastResult.groups || []).map(grp => (
                                 <div key={grp.sides} className="flex items-center justify-between gap-2 flex-wrap border-b border-[#453745]/60 last:border-b-0 pb-2 last:pb-0">
                                     <div className="flex items-center gap-2 flex-wrap">
                                         <span className={`text-[11px] font-black px-2 py-0.5 rounded-lg border ${getDieColorClass(grp.sides)}`}>
                                             {grp.count}{grp.label}
                                         </span>
                                         <div className="flex flex-wrap gap-1.5">
-                                            {grp.rolls.map((r, rIdx) => (
+                                            {(grp.rolls || []).map((r, rIdx) => (
                                                 <div
                                                     key={rIdx}
                                                     className={`px-2.5 py-1 rounded-lg border text-xs font-black flex items-center gap-1.5 ${
@@ -345,14 +347,14 @@ export const DiceRollerScreen = () => {
                     <div className="flex items-center gap-1.5">
                         <button
                             type="button"
-                            onClick={() => setModifier(m => m - 5)}
+                            onClick={() => setModifier(m => Math.max(-9999, m - 5))}
                             className="px-2 py-1.5 rounded-lg bg-[#35313B] border border-[#453745] text-xs font-bold text-gray-300 hover:text-white"
                         >
                             -5
                         </button>
                         <button
                             type="button"
-                            onClick={() => setModifier(m => m - 1)}
+                            onClick={() => setModifier(m => Math.max(-9999, m - 1))}
                             className="px-2.5 py-1.5 rounded-lg bg-[#35313B] border border-[#453745] text-xs font-bold text-gray-300 hover:text-white"
                         >
                             -1
@@ -360,19 +362,19 @@ export const DiceRollerScreen = () => {
                         <input
                             type="number"
                             value={modifier}
-                            onChange={e => setModifier(parseInt(e.target.value, 10) || 0)}
+                            onChange={e => setModifier(Math.max(-9999, Math.min(9999, parseInt(e.target.value, 10) || 0)))}
                             className="w-16 bg-[#35313B] border border-[#FF1457]/50 rounded-lg py-1.5 text-center font-black text-sm text-white outline-none focus:border-[#FF1457]"
                         />
                         <button
                             type="button"
-                            onClick={() => setModifier(m => m + 1)}
+                            onClick={() => setModifier(m => Math.min(9999, m + 1))}
                             className="px-2.5 py-1.5 rounded-lg bg-[#35313B] border border-[#453745] text-xs font-bold text-gray-300 hover:text-white"
                         >
                             +1
                         </button>
                         <button
                             type="button"
-                            onClick={() => setModifier(m => m + 5)}
+                            onClick={() => setModifier(m => Math.min(9999, m + 5))}
                             className="px-2 py-1.5 rounded-lg bg-[#35313B] border border-[#453745] text-xs font-bold text-gray-300 hover:text-white"
                         >
                             +5
@@ -432,7 +434,7 @@ export const DiceRollerScreen = () => {
                                         )}
                                     </div>
                                     <div className="text-[11px] text-gray-400 truncate mt-0.5">
-                                        [{item.allKeptRolls.map(r => r.droppedValue !== null ? `${r.value}(${r.droppedValue})` : r.value).join(', ')}]
+                                        [{(item.allKeptRolls || []).map(r => r && r.droppedValue !== null ? `${r.value}(${r.droppedValue})` : r?.value).join(', ')}]
                                         {item.modifier !== 0 ? ` ${item.modifier > 0 ? `+ ${item.modifier}` : `- ${Math.abs(item.modifier)}`}` : ''}
                                     </div>
                                 </div>

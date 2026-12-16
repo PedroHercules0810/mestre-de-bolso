@@ -12,6 +12,24 @@ export const AppContext = createContext();
 
 export const useAppContext = () => useContext(AppContext);
 
+const loadSafeArrayFromStorage = (key) => {
+  try {
+    const saved = localStorage.getItem(key);
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed) ? parsed.filter(item => item && typeof item === 'object') : [];
+  } catch (e) {
+    console.error(`Failed to load ${key}`, e);
+    return [];
+  }
+};
+
+const generateSafeId = (prefix) => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+};
+
 export const AppProvider = ({ children }) => {
   const [lang, setLang] = useState(() => {
     try {
@@ -41,96 +59,15 @@ export const AppProvider = ({ children }) => {
   const [currentTurn, setCurrentTurn] = useState(-1);
   const [round, setRound] = useState(1);
   const [encounterError, setEncounterError] = useState(null);
-  const [campaigns, setCampaigns] = useState(() => {
-    try {
-      const saved = localStorage.getItem('mestre_campaigns');
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      console.error("Failed to load campaigns", e);
-      return [];
-    }
-  });
-  const [homebrewMonsters, setHomebrewMonsters] = useState(() => {
-    try {
-      const saved = localStorage.getItem('mestre_homebrew_monsters');
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      console.error("Failed to load homebrew monsters", e);
-      return [];
-    }
-  });
-  const [homebrewItems, setHomebrewItems] = useState(() => {
-    try {
-      const saved = localStorage.getItem('mestre_homebrew_items');
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      console.error("Failed to load homebrew items", e);
-      return [];
-    }
-  });
-  const [homebrewSpells, setHomebrewSpells] = useState(() => {
-    try {
-      const saved = localStorage.getItem('mestre_homebrew_spells');
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      console.error("Failed to load homebrew spells", e);
-      return [];
-    }
-  });
-  const [homebrewClasses, setHomebrewClasses] = useState(() => {
-    try {
-      const saved = localStorage.getItem('mestre_homebrew_classes');
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      console.error("Failed to load homebrew classes", e);
-      return [];
-    }
-  });
-  const [compendiumClasses, setCompendiumClasses] = useState(() => {
-    try {
-      const saved = localStorage.getItem('mestre_compendium_classes');
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      console.error("Failed to load compendium classes", e);
-      return [];
-    }
-  });
-  const [homebrewRaces, setHomebrewRaces] = useState(() => {
-    try {
-      const saved = localStorage.getItem('mestre_homebrew_races');
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      console.error("Failed to load homebrew races", e);
-      return [];
-    }
-  });
-  const [compendiumRaces, setCompendiumRaces] = useState(() => {
-    try {
-      const saved = localStorage.getItem('mestre_compendium_races');
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      console.error("Failed to load compendium races", e);
-      return [];
-    }
-  });
-  const [characters, setCharacters] = useState(() => {
-    try {
-      const saved = localStorage.getItem('mestre_characters');
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      console.error("Failed to load characters", e);
-      return [];
-    }
-  });
+  const [campaigns, setCampaigns] = useState(() => loadSafeArrayFromStorage('mestre_campaigns'));
+  const [homebrewMonsters, setHomebrewMonsters] = useState(() => loadSafeArrayFromStorage('mestre_homebrew_monsters'));
+  const [homebrewItems, setHomebrewItems] = useState(() => loadSafeArrayFromStorage('mestre_homebrew_items'));
+  const [homebrewSpells, setHomebrewSpells] = useState(() => loadSafeArrayFromStorage('mestre_homebrew_spells'));
+  const [homebrewClasses, setHomebrewClasses] = useState(() => loadSafeArrayFromStorage('mestre_homebrew_classes'));
+  const [compendiumClasses, setCompendiumClasses] = useState(() => loadSafeArrayFromStorage('mestre_compendium_classes'));
+  const [homebrewRaces, setHomebrewRaces] = useState(() => loadSafeArrayFromStorage('mestre_homebrew_races'));
+  const [compendiumRaces, setCompendiumRaces] = useState(() => loadSafeArrayFromStorage('mestre_compendium_races'));
+  const [characters, setCharacters] = useState(() => loadSafeArrayFromStorage('mestre_characters'));
 
   useEffect(() => {
     try {
@@ -238,15 +175,21 @@ export const AppProvider = ({ children }) => {
     try {
       const transCount = await initTranslationCache();
       const monsterData = await getAllDataFromDB(STORE_MONSTERS);
-      const sortedMonsters = monsterData.sort((a, b) => (safeText(a.name) > safeText(b.name)) ? 1 : -1);
+      const sortedMonsters = (Array.isArray(monsterData) ? monsterData : [])
+        .filter(m => m && typeof m === 'object')
+        .sort((a, b) => safeText(a.name).localeCompare(safeText(b.name)));
       setMonsters(sortedMonsters);
       
       const itemData = await getAllDataFromDB(STORE_ITEMS);
-      const sortedItems = itemData.sort((a, b) => (safeText(a.name) > safeText(b.name)) ? 1 : -1);
+      const sortedItems = (Array.isArray(itemData) ? itemData : [])
+        .filter(i => i && typeof i === 'object')
+        .sort((a, b) => safeText(a.name).localeCompare(safeText(b.name)));
       setItems(sortedItems);
 
       const spellData = await getAllDataFromDB(STORE_SPELLS);
-      const sortedSpells = spellData.sort((a, b) => (safeText(a.name) > safeText(b.name)) ? 1 : -1);
+      const sortedSpells = (Array.isArray(spellData) ? spellData : [])
+        .filter(s => s && typeof s === 'object')
+        .sort((a, b) => safeText(a.name).localeCompare(safeText(b.name)));
       setSpells(sortedSpells);
 
       addLog(`Cache carregado: ${sortedMonsters.length} monstros, ${sortedItems.length} itens, ${sortedSpells.length} magias, ${transCount} traduções.`);
@@ -259,44 +202,54 @@ export const AppProvider = ({ children }) => {
   useEffect(() => { loadCache(); }, []);
 
   const syncData = async (type) => {
+    if (isSyncing) return;
     setIsSyncing(true);
     let totalSaved = 0;
+    const MAX_PAGES = 100;
     
-    const fetchPageAndSave = async (fetchUrl, storeName) => {
+    const fetchPageAndSave = async (fetchUrl, storeName, categoryTag = null) => {
         addLog(`Baixando...`);
         const response = await fetch(fetchUrl);
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         const data = await response.json();
         
-        if (data.results && data.results.length > 0) {
+        if (data && Array.isArray(data.results) && data.results.length > 0) {
             let itemsToSave = data.results;
-            if(storeName === STORE_ITEMS) {
-                 itemsToSave = itemsToSave.map(i => ({...i, open5e_category: type}));
+            if (storeName === STORE_ITEMS) {
+                 itemsToSave = itemsToSave.map(i => ({ ...i, open5e_category: categoryTag || type }));
             }
             const savedCount = await saveDataToDB(storeName, itemsToSave);
             totalSaved += savedCount;
             addLog(`Sucesso: ${totalSaved} registros salvos.`);
         }
-        return data.next;
+        return data?.next || null;
+    };
+
+    const runPaginatedSync = async (initialUrl, storeName, categoryTag = null) => {
+        const visited = new Set();
+        let url = initialUrl;
+        let pages = 0;
+        while (url && !visited.has(url) && pages < MAX_PAGES) {
+            visited.add(url);
+            url = await fetchPageAndSave(url, storeName, categoryTag);
+            pages++;
+        }
     };
 
     try {
         if (type === 'monsters') {
             addLog("Iniciando sync de Monstros (SRD 2024)...");
-            let url = 'https://api.open5e.com/v2/creatures/?document__key__in=srd-2024&limit=100';
-            while (url) { url = await fetchPageAndSave(url, STORE_MONSTERS); }
+            await runPaginatedSync('https://api.open5e.com/v2/creatures/?document__key__in=srd-2024&limit=100', STORE_MONSTERS);
         } else if (type === 'items') {
              addLog("Iniciando sync de Itens...");
              const endpoints = ['magicitems', 'weapons', 'armor'];
              for (const ep of endpoints) {
                  addLog(`Baixando categoria: ${ep}...`);
-                 let url = `https://api.open5e.com/v1/${ep}/?limit=100`;
-                 while (url) { url = await fetchPageAndSave(url, STORE_ITEMS); }
+                 await runPaginatedSync(`https://api.open5e.com/v1/${ep}/?limit=100`, STORE_ITEMS, ep);
              }
         } else if (type === 'spells') {
              addLog("Iniciando sync do Grimório (D&D 5.5e / SRD 2024)...");
-             let url = 'https://api.open5e.com/v2/spells/?document__key__in=srd-2024&limit=100';
-             while (url) { url = await fetchPageAndSave(url, STORE_SPELLS); }
+             await runPaginatedSync('https://api.open5e.com/v2/spells/?document__key__in=srd-2024&limit=100', STORE_SPELLS);
         }
         addLog(`Sincronização concluída!`);
         await loadCache();
@@ -308,28 +261,34 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  const generateEncounter = (partySize, level, difficulty, filters, budgetMultiplier = 1, style = 'balanced', force = false) => {
+  const generateEncounter = (partySize, level, difficulty, filters = {}, budgetMultiplier = 1, style = 'balanced', force = false) => {
     setEncounterError(null);
     if (monsters.length === 0) {
         addLog("ERRO: O Cache de monstros está vazio.");
         return false;
     }
 
-    const perCharBudget = XP_BUDGET_5E[level]?.[difficulty] || XP_BUDGET_5E[1][difficulty];
-    const baseTotalBudget = perCharBudget * partySize;
-    let totalBudget = Math.floor(baseTotalBudget * budgetMultiplier);
+    const safePartySize = Math.max(1, Math.min(20, parseInt(partySize, 10) || 4));
+    const safeLevel = Math.max(1, Math.min(20, parseInt(level, 10) || 1));
+    const safeMult = Number.isFinite(Number(budgetMultiplier)) ? Math.max(0.1, Math.min(10, Number(budgetMultiplier))) : 1;
+    const safeFilters = filters && typeof filters === 'object' ? filters : {};
+
+    const perCharBudget = XP_BUDGET_5E[safeLevel]?.[difficulty] || XP_BUDGET_5E[1]?.[difficulty] || 50;
+    const baseTotalBudget = perCharBudget * safePartySize;
+    let totalBudget = Math.max(10, Math.floor(baseTotalBudget * safeMult));
     
     let availableMonsters = monsters.filter(m => {
+      if (!m || typeof m !== 'object') return false;
       let typeMatch = true;
       let envMatch = true;
       
-      if (filters.type && filters.type !== 'Any') {
-          const typeString = typeof m.type === 'object' ? String(m.type.name || m.type.desc || m.type) : String(m.type || '');
-          typeMatch = typeString.toLowerCase().includes(filters.type.toLowerCase());
+      if (safeFilters.type && safeFilters.type !== 'Any') {
+          const typeString = m.type && typeof m.type === 'object' ? String(m.type.name || m.type.desc || '') : String(m.type || '');
+          typeMatch = typeString.toLowerCase().includes(safeFilters.type.toLowerCase());
       }
-      if (filters.environment && filters.environment !== 'Any') {
+      if (safeFilters.environment && safeFilters.environment !== 'Any') {
           const monsterEnvs = getMonsterEnvironments(m);
-          envMatch = monsterEnvs.some(env => env.toLowerCase() === filters.environment.toLowerCase());
+          envMatch = monsterEnvs.some(env => env.toLowerCase() === safeFilters.environment.toLowerCase());
       }
       return typeMatch && envMatch && m.xp && m.xp > 0;
     });
@@ -410,12 +369,13 @@ export const AppProvider = ({ children }) => {
   };
 
   const addMonsterToEncounter = (monster) => {
+    if (!monster || typeof monster !== 'object') return;
     const monsterXp = Number(monster.xp) || 0;
     setEncounter(prev => {
         const current = prev || { budget: 0, totalXP: 0, monsters: [], loot: null };
         const existingIdx = current.monsters.findIndex(m => m.slug === monster.slug);
         const newMonsters = current.monsters.map((m, idx) =>
-            idx === existingIdx ? { ...m, count: (Number(m.count) || 1) + 1 } : { ...m }
+            idx === existingIdx ? { ...m, count: Math.min(100, (Number(m.count) || 1) + 1) } : { ...m }
         );
         
         if (existingIdx < 0) {
@@ -434,19 +394,22 @@ export const AppProvider = ({ children }) => {
   };
 
   const updateMonsterCount = (slug, delta) => {
-    if (!encounter) return;
+    if (!encounter || !Array.isArray(encounter.monsters)) return;
     const idx = encounter.monsters.findIndex(m => m.slug === slug);
     if (idx === -1) return;
 
     const targetMonster = encounter.monsters[idx];
     const monsterXP = Number(targetMonster.xp) || 0;
-    const updatedCount = (Number(targetMonster.count) || 1) + delta;
+    const prevCount = Number(targetMonster.count) || 1;
+    const updatedCount = Math.min(100, prevCount + delta);
+    const actualDelta = updatedCount - prevCount;
+    if (actualDelta === 0) return;
     
     const newMonsters = encounter.monsters
         .map((m, i) => i === idx ? { ...m, count: updatedCount } : { ...m })
         .filter(m => m.count > 0);
     
-    const newTotalXP = Math.max(0, (Number(encounter.totalXP) || 0) + (delta * monsterXP));
+    const newTotalXP = Math.max(0, (Number(encounter.totalXP) || 0) + (actualDelta * monsterXP));
 
     setEncounter({ 
         ...encounter, 
@@ -459,28 +422,31 @@ export const AppProvider = ({ children }) => {
   const parseEntityStats = (m, existingTrackerCount) => {
       let hp = 10, ac = 10;
       try {
-           if (m.hit_points != null) {
-               if (typeof m.hit_points === 'object') hp = m.hit_points.value || parseInt(m.hit_points.desc) || 10;
-               else hp = parseInt(m.hit_points) || 10;
+           if (m?.hit_points != null) {
+               if (typeof m.hit_points === 'object') hp = m.hit_points.value || parseInt(m.hit_points.desc, 10) || 10;
+               else hp = parseInt(m.hit_points, 10) || 10;
            }
-           if (m.armor_class != null) {
-               if (Array.isArray(m.armor_class)) ac = m.armor_class[0]?.value || parseInt(m.armor_class[0]?.desc) || 10;
-               else if (typeof m.armor_class === 'object') ac = m.armor_class.value || parseInt(m.armor_class.desc) || 10;
-               else ac = parseInt(m.armor_class) || 10;
+           if (m?.armor_class != null) {
+               if (Array.isArray(m.armor_class)) ac = m.armor_class[0]?.value || parseInt(m.armor_class[0]?.desc, 10) || 10;
+               else if (typeof m.armor_class === 'object') ac = m.armor_class.value || parseInt(m.armor_class.desc, 10) || 10;
+               else ac = parseInt(m.armor_class, 10) || 10;
            }
       } catch(e) { console.error("Error parsing stats", e) }
+
+      hp = Math.max(1, Math.min(99999, hp));
+      ac = Math.max(1, Math.min(99, ac));
 
       const dexMod = Math.floor(((getDeepStat(m, 'dexterity') || 10) - 10) / 2);
       const initRoll = Math.floor(Math.random() * 20) + 1 + dexMod;
 
-      const baseOriginalName = safeText(m.name);
+      const baseOriginalName = safeText(m?.name) || 'Creature';
       let finalName = translateName(baseOriginalName, lang);
       if (existingTrackerCount > 0) {
           finalName = `${finalName} #${existingTrackerCount + 1}`;
       }
 
       return {
-          id: `${m.slug}-${crypto.randomUUID()}`,
+          id: generateSafeId(m?.slug || 'mob'),
           originalName: baseOriginalName,
           name: finalName,
           initiative: initRoll,
@@ -498,12 +464,14 @@ export const AppProvider = ({ children }) => {
 
   const addToTracker = (customEncounter = null) => {
     const targetEncounter = customEncounter || encounter;
-    if (!targetEncounter) return;
+    if (!targetEncounter || !Array.isArray(targetEncounter.monsters) || targetEncounter.monsters.length === 0) return;
     let newTracker = [...tracker];
     
     targetEncounter.monsters.forEach(m => {
+      if (!m || typeof m !== 'object') return;
       const baseOriginalName = safeText(m.name);
-      for (let i = 0; i < m.count; i++) {
+      const safeCount = Math.max(1, Math.min(100, parseInt(m.count, 10) || 1));
+      for (let i = 0; i < safeCount; i++) {
         const existingCount = countExistingInTracker(baseOriginalName, newTracker);
         newTracker.push(parseEntityStats(m, existingCount));
       }
@@ -543,6 +511,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const addDirectlyToTracker = (monster) => {
+      if (!monster || typeof monster !== 'object') return;
       const baseOriginalName = safeText(monster.name);
       const existingCount = countExistingInTracker(baseOriginalName, tracker);
 

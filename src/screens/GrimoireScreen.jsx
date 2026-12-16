@@ -68,7 +68,7 @@ export const GrimoireScreen = () => {
         const targetLower = targetClass.toLowerCase();
         if (Array.isArray(s.classes)) {
             return s.classes.some(c => {
-                const cName = typeof c === 'object' ? String(c.name || c.key || '') : String(c || '');
+                const cName = c && typeof c === 'object' ? String(c.name || c.key || '') : String(c || '');
                 return cName.toLowerCase().includes(targetLower);
             });
         }
@@ -300,7 +300,11 @@ export const GrimoireScreen = () => {
                                                 ? (spell.school?.name || spell.school?.key || '')
                                                 : String(spell.school || '');
                                             const classesStr = Array.isArray(spell.classes)
-                                                ? spell.classes.map(c => translateTerm(typeof c === 'object' ? (c.name || c.key) : String(c), lang)).join(', ')
+                                                ? spell.classes
+                                                    .filter(Boolean)
+                                                    .map(c => translateTerm(c && typeof c === 'object' ? (c.name || c.key || '') : String(c), lang))
+                                                    .filter(Boolean)
+                                                    .join(', ')
                                                 : '';
 
                                             return (

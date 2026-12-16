@@ -239,7 +239,7 @@ export const calculateCharacterMaxHp = ({
     raceId = '',
     hasToughFeat = false,
     hpRollsByLevel = {}
-}) => {
+} = {}) => {
     const info = HIT_DIE_INFO[hitDie] || HIT_DIE_INFO.d8;
     const safeLvl = Math.max(1, Math.min(20, parseInt(level, 10) || 1));
     const conMod = getAbilityModifier(conScore);
@@ -268,7 +268,7 @@ export const calculateSuggestedAC = ({
     conScore = 10,
     wisScore = 10,
     hasShield = false
-}) => {
+} = {}) => {
     const dexMod = getAbilityModifier(dexScore);
     const conMod = getAbilityModifier(conScore);
     const wisMod = getAbilityModifier(wisScore);
@@ -400,7 +400,7 @@ export const buildCharacterSheet = ({
     spells = [],
     feats = [],
     levelHistory = []
-}) => {
+} = {}) => {
     const safeLvl = Math.max(1, Math.min(20, parseInt(level, 10) || 1));
     const finalScores = getFinalAbilityScores(baseAbilities, originBonuses, levelUpBonuses);
     const hitDie = classObj?.hitDie || 'd8';
@@ -413,7 +413,7 @@ export const buildCharacterSheet = ({
         hpRollsByLevel
     });
     const finalAc = ac !== null && ac !== '' && !Number.isNaN(parseInt(ac, 10))
-        ? Math.max(1, parseInt(ac, 10))
+        ? Math.max(1, Math.min(99, parseInt(ac, 10)))
         : calculateSuggestedAC({
             classId: classObj?.id || '',
             dexScore: finalScores.dex,
@@ -516,8 +516,10 @@ export const applyLevelUpToCharacter = (character, {
         hpRollsByLevel: nextRolls
     });
 
-    const hpDelta = Math.max(1, newMaxHp - (character.maxHp || 0));
-    const nextCurrentHp = Math.min(newMaxHp, (character.currentHp ?? character.maxHp ?? 0) + hpDelta);
+    const prevMax = Math.max(0, parseInt(character.maxHp, 10) || 0);
+    const hpDelta = Math.max(1, newMaxHp - prevMax);
+    const prevCurrent = parseInt(character.currentHp ?? prevMax, 10);
+    const nextCurrentHp = Math.min(newMaxHp, (Number.isNaN(prevCurrent) ? prevMax : prevCurrent) + hpDelta);
 
     const nextFeats = [...(character.feats || [])];
     if (newFeat && newFeat.trim()) {

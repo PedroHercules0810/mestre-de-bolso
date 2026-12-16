@@ -17,7 +17,7 @@ export const BestiaryScreen = () => {
         const matchesSearch = matchesBilingualSearch(safeText(m.name), searchTerm);
         let matchesType = true;
         if (typeFilter !== 'Any') {
-            const mType = typeof m.type === 'object' ? String(m.type.name || m.type.desc || m.type) : String(m.type || '');
+            const mType = m.type && typeof m.type === 'object' ? String(m.type.name || m.type.desc || '') : String(m.type || '');
             matchesType = mType.toLowerCase().includes(typeFilter.toLowerCase());
         }
         return matchesSearch && matchesType;

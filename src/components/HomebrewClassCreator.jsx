@@ -47,8 +47,19 @@ const createInitialClassForm = (lang = 'pt') => ({
     levels: createDefault20Levels(lang)
 });
 
+const getLoc = (val, lang = 'pt') => {
+    if (!val) return '';
+    if (typeof val === 'string') return val;
+    return val[lang] || val.pt || val.en || '';
+};
+
 export const ClassFullPreviewCard = ({ classObj, lang }) => {
     const [showLevelsPreview, setShowLevelsPreview] = useState(false);
+
+    if (!classObj || typeof classObj !== 'object') return null;
+
+    const extraCols = Array.isArray(classObj.extraColumns) ? classObj.extraColumns : [];
+    const levelsList = Array.isArray(classObj.levels) ? classObj.levels : [];
 
     return (
         <div className="space-y-3">
@@ -57,17 +68,17 @@ export const ClassFullPreviewCard = ({ classObj, lang }) => {
                 <div className="flex items-start justify-between gap-2 border-b border-[#453745] pb-2.5">
                     <div>
                         <h4 className="text-base font-black text-[#FF1457] leading-tight">
-                            {classObj.name[lang] || classObj.name.pt}
+                            {getLoc(classObj.name, lang)}
                         </h4>
                         <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                            {classObj.core.subclass[lang] || classObj.core.subclass.pt}
+                            {getLoc(classObj.core?.subclass, lang)}
                         </span>
                         <p className="text-xs text-gray-300 mt-1">
-                            {classObj.tagline[lang] || classObj.tagline.pt}
+                            {getLoc(classObj.tagline, lang)}
                         </p>
                     </div>
                     <div className="bg-[#35313B] px-2.5 py-1.5 rounded-xl border border-[#FF1457]/40 text-center shrink-0">
-                        <div className="text-sm font-black text-[#FF1457]">{classObj.hitDie}</div>
+                        <div className="text-sm font-black text-[#FF1457]">{classObj.hitDie || 'd8'}</div>
                         <div className="text-[8px] text-gray-400 uppercase font-bold">
                             {lang === 'pt' ? 'Dado PV' : 'Hit Die'}
                         </div>
@@ -80,7 +91,7 @@ export const ClassFullPreviewCard = ({ classObj, lang }) => {
                             {lang === 'pt' ? 'Atributo Primário' : 'Primary Ability'}
                         </span>
                         <span className="font-bold text-white text-[11px]">
-                            {classObj.core.primaryAbility[lang] || classObj.core.primaryAbility.pt}
+                            {getLoc(classObj.core?.primaryAbility, lang)}
                         </span>
                     </div>
                     <div className="bg-[#35313B] p-2 rounded-xl border border-[#453745]">
@@ -88,7 +99,7 @@ export const ClassFullPreviewCard = ({ classObj, lang }) => {
                             {lang === 'pt' ? 'Salvaguardas' : 'Saving Throws'}
                         </span>
                         <span className="font-bold text-white text-[11px]">
-                            {classObj.core.savingThrows[lang] || classObj.core.savingThrows.pt}
+                            {getLoc(classObj.core?.savingThrows, lang)}
                         </span>
                     </div>
                 </div>
@@ -96,15 +107,15 @@ export const ClassFullPreviewCard = ({ classObj, lang }) => {
                 <div className="bg-[#35313B] p-2.5 rounded-xl border border-[#453745] text-[11px] space-y-1 text-gray-300">
                     <p>
                         <strong className="text-[#FF1457]">{lang === 'pt' ? 'Pontos de Vida:' : 'Hit Points:'}</strong>{' '}
-                        {classObj.core.hitPoints[lang] || classObj.core.hitPoints.pt}
+                        {getLoc(classObj.core?.hitPoints, lang)}
                     </p>
                     <p>
                         <strong className="text-[#FF1457]">{lang === 'pt' ? 'Perícias:' : 'Skills:'}</strong>{' '}
-                        {classObj.core.skills[lang] || classObj.core.skills.pt}
+                        {getLoc(classObj.core?.skills, lang)}
                     </p>
                     <p>
                         <strong className="text-[#FF1457]">{lang === 'pt' ? 'Armas & Armaduras:' : 'Weapons & Armor:'}</strong>{' '}
-                        {classObj.core.weapons[lang] || classObj.core.weapons.pt} • {classObj.core.armor[lang] || classObj.core.armor.pt}
+                        {getLoc(classObj.core?.weapons, lang)} • {getLoc(classObj.core?.armor, lang)}
                     </p>
                 </div>
             </div>
@@ -115,8 +126,8 @@ export const ClassFullPreviewCard = ({ classObj, lang }) => {
                     <Table size={15} className="text-[#FF1457]" />
                     <span className="text-xs font-black uppercase tracking-wider text-white">
                         {lang === 'pt'
-                            ? `Tabela da Classe: ${classObj.name.pt}`
-                            : `${classObj.name.en} Progression Table`}
+                            ? `Tabela da Classe: ${getLoc(classObj.name, 'pt')}`
+                            : `${getLoc(classObj.name, 'en')} Progression Table`}
                     </span>
                 </div>
                 <div className="overflow-x-auto bg-[#2B2C30]">
@@ -128,15 +139,15 @@ export const ClassFullPreviewCard = ({ classObj, lang }) => {
                                 <th className="py-2 px-2.5 min-w-[150px]">
                                     {lang === 'pt' ? 'Características da Classe' : 'Class Features'}
                                 </th>
-                                {classObj.extraColumns.map(col => (
+                                {extraCols.map(col => (
                                     <th key={col.key} className="py-2 px-2 text-center whitespace-nowrap">
-                                        {col.label[lang] || col.label.pt}
+                                        {getLoc(col.label, lang)}
                                     </th>
                                 ))}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[#453745]/60">
-                            {classObj.levels.map((row, idx) => (
+                            {levelsList.map((row, idx) => (
                                 <tr
                                     key={row.level}
                                     className={idx % 2 === 0 ? 'bg-[#2B2C30]' : 'bg-[#35313B]/50'}
@@ -144,11 +155,11 @@ export const ClassFullPreviewCard = ({ classObj, lang }) => {
                                     <td className="py-1.5 px-2 text-center font-black text-[#FF1457]">{row.level}º</td>
                                     <td className="py-1.5 px-2 text-center font-bold text-gray-300">{row.profBonus}</td>
                                     <td className="py-1.5 px-2.5 font-semibold text-white">
-                                        {row.features.map(f => f.name[lang] || f.name.pt).join(', ')}
+                                        {(row.features || []).map(f => getLoc(f?.name, lang)).join(', ')}
                                     </td>
-                                    {classObj.extraColumns.map(col => (
+                                    {extraCols.map(col => (
                                         <td key={col.key} className="py-1.5 px-2 text-center font-bold text-gray-300 whitespace-nowrap">
-                                            {row.extra[col.key] || '—'}
+                                            {row.extra?.[col.key] || '—'}
                                         </td>
                                     ))}
                                 </tr>
@@ -178,7 +189,7 @@ export const ClassFullPreviewCard = ({ classObj, lang }) => {
 
                 {showLevelsPreview && (
                     <div className="p-3 bg-[#2B2C30] border-t border-[#453745] space-y-2.5 max-h-96 overflow-y-auto">
-                        {classObj.levels.map(lvlObj => (
+                        {levelsList.map(lvlObj => (
                             <div key={lvlObj.level} className="bg-[#35313B] p-3 rounded-xl border border-[#453745] space-y-1.5">
                                 <div className="flex items-center justify-between border-b border-[#453745] pb-1">
                                     <span className="font-black text-xs text-[#FF1457] uppercase">
@@ -188,10 +199,10 @@ export const ClassFullPreviewCard = ({ classObj, lang }) => {
                                         Prof. {lvlObj.profBonus}
                                     </span>
                                 </div>
-                                {lvlObj.features.map((feat, fIdx) => (
+                                {(lvlObj.features || []).map((feat, fIdx) => (
                                     <div key={fIdx} className="text-xs">
-                                        <span className="font-bold text-white">{feat.name[lang] || feat.name.pt}: </span>
-                                        <span className="text-gray-300 leading-relaxed">{feat.desc[lang] || feat.desc.pt}</span>
+                                        <span className="font-bold text-white">{getLoc(feat?.name, lang)}: </span>
+                                        <span className="text-gray-300 leading-relaxed">{getLoc(feat?.desc, lang)}</span>
                                     </div>
                                 ))}
                             </div>
@@ -238,7 +249,7 @@ export const HomebrewClassCreator = () => {
     };
 
     const handleAddCustomColumn = () => {
-        const newKey = `col_${classForm.customColumns.length + 1}_${ rkSuffix(classForm.customColumns.length) }`;
+        const newKey = `col_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
         setClassForm(prev => ({
             ...prev,
             customColumns: [
@@ -251,8 +262,6 @@ export const HomebrewClassCreator = () => {
             }))
         }));
     };
-
-    const rkSuffix = (n) => String(n + 10);
 
     const handleUpdateCustomColumnLabel = (colKey, newLabel) => {
         setClassForm(prev => ({

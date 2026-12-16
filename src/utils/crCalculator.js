@@ -45,12 +45,12 @@ export const calculateMonsterCR = ({
     attackBonus = 3,
     saveDC = 0,
     useSaveDC = false
-}) => {
-    const cleanHp = Math.max(1, parseInt(hp) || 1);
-    const cleanAc = Math.max(1, parseInt(ac) || 10);
-    const cleanDpr = Math.max(0, parseInt(dpr) || 0);
-    const cleanAtk = parseInt(attackBonus) || 0;
-    const cleanDc = parseInt(saveDC) || 10;
+} = {}) => {
+    const cleanHp = Math.max(1, Math.min(99999, parseInt(hp, 10) || 1));
+    const cleanAc = Math.max(1, Math.min(99, parseInt(ac, 10) || 10));
+    const cleanDpr = Math.max(0, Math.min(99999, parseInt(dpr, 10) || 0));
+    const cleanAtk = Math.max(-20, Math.min(99, parseInt(attackBonus, 10) || 0));
+    const cleanDc = Math.max(1, Math.min(99, parseInt(saveDC, 10) || 10));
 
     // 1. Base Defensive CR Index by HP
     let baseDefIdx = CR_TABLE.findIndex(r => cleanHp >= r.hpMin && cleanHp <= r.hpMax);

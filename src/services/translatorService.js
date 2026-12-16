@@ -68,7 +68,7 @@ const postProcessDnDTerms = (text) => {
         .replace(/\bMelee Attack Roll:\s*/gi, 'Jogada de Ataque Corpo a Corpo: ')
         .replace(/\bRanged Attack Roll:\s*/gi, 'Jogada de Ataque à Distância: ')
         .replace(/(\d+)\s*(?:pés|ft\.)(?!\s*\(\d+m\))/gi, (_, ft) => {
-            const meters = Math.round((parseInt(ft) / 5) * 1.5 * 10) / 10;
+            const meters = Math.round((parseInt(ft, 10) / 5) * 1.5 * 10) / 10;
             return `${ft} ft. (${meters}m)`;
         });
 };
@@ -84,7 +84,7 @@ const fetchNeuralTranslation = async (rawText) => {
         if (res.ok) {
             const data = await res.json();
             if (Array.isArray(data) && Array.isArray(data[0])) {
-                const joined = data[0].map(segment => segment[0]).join('');
+                const joined = data[0].map(segment => (Array.isArray(segment) ? (segment[0] || '') : '')).join('');
                 if (joined) return postProcessDnDTerms(joined);
             }
         }
@@ -154,9 +154,9 @@ export const useSmartDescription = (text, lang) => {
             return;
         }
         let active = true;
-        translateTextNeural(clean, 'desc').then(() => {
-            if (active) setTick(t => t + 1);
-        });
+        translateTextNeural(clean, 'desc')
+            .then(() => { if (active) setTick(t => t + 1); })
+            .catch(() => {});
         return () => { active = false; };
     }, [clean, lang, cacheKey]);
 

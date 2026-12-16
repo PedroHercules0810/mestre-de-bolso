@@ -16,6 +16,8 @@ export const StatBlock = ({ monster, lang }) => {
   const { unitSystem = 'm' } = useAppContext() || {};
   const { isTranslating } = useMonsterNeuralTranslation(monster, lang);
 
+  if (!monster || typeof monster !== 'object') return null;
+
   const getMod = (score) => {
       if (score === null || isNaN(score)) return "N/A";
       const mod = Math.floor((score - 10) / 2);
@@ -54,14 +56,14 @@ export const StatBlock = ({ monster, lang }) => {
   };
 
   const sortByOrder = (list) => {
-      return [...list].sort((a, b) => {
+      return [...list].filter(Boolean).sort((a, b) => {
           const oa = a.order_in_statblock !== undefined && a.order_in_statblock !== null ? a.order_in_statblock : 999;
           const ob = b.order_in_statblock !== undefined && b.order_in_statblock !== null ? b.order_in_statblock : 999;
           return oa - ob;
       });
   };
 
-  const allRawActions = Array.isArray(monster.actions) ? monster.actions : [];
+  const allRawActions = Array.isArray(monster.actions) ? monster.actions.filter(Boolean) : [];
   const hasTypedActions = allRawActions.some(a => a && a.action_type);
 
   const traitsList = [

@@ -26,7 +26,7 @@ export const TrackerScreen = () => {
     const updateHp = (idx, delta) => {
         if (idx < 0 || idx >= tracker.length) return;
         const newTracker = tracker.map((item, i) =>
-            i === idx ? { ...item, hp: Math.max(0, (parseInt(item.hp, 10) || 0) + delta) } : item
+            i === idx ? { ...item, hp: Math.max(0, Math.min(99999, (parseInt(item.hp, 10) || 0) + delta)) } : item
         );
         setTracker(newTracker);
     };
@@ -65,12 +65,13 @@ export const TrackerScreen = () => {
 
     const addPlayer = (e) => {
         e.preventDefault();
-        const safeHp = Math.max(1, parseInt(newHp, 10) || 10);
+        const safeHp = Math.max(1, Math.min(99999, parseInt(newHp, 10) || 10));
+        const safeInit = Math.max(-99, Math.min(99, parseInt(newInit, 10) || 0));
         const newEntity = {
             id: `custom-${Date.now()}`,
             name: (newName || "").trim() || "Player",
             originalName: (newName || "").trim() || "Player",
-            initiative: parseInt(newInit, 10) || 0,
+            initiative: safeInit,
             hp: safeHp,
             maxHp: safeHp,
             ac: 10,
@@ -137,7 +138,17 @@ export const TrackerScreen = () => {
                                         <input
                                             type="number"
                                             value={entity.initiative}
-                                            onChange={(e) => updateInitiative(entity.id, e.target.value === '' ? '' : parseInt(e.target.value))}
+                                            onChange={(e) => {
+                                                const raw = e.target.value;
+                                                if (raw === '' || raw === '-') {
+                                                    updateInitiative(entity.id, raw);
+                                                } else {
+                                                    const parsed = parseInt(raw, 10);
+                                                    if (!Number.isNaN(parsed)) {
+                                                        updateInitiative(entity.id, Math.max(-99, Math.min(99, parsed)));
+                                                    }
+                                                }
+                                            }}
                                             onBlur={sortTracker}
                                             className={`w-12 h-12 flex-shrink-0 text-center rounded-lg flex items-center justify-center font-black text-lg outline-none focus:ring-2 focus:ring-[#FF1457] transition-colors shadow-inner ${entity.isPlayer ? 'bg-blue-600/80 text-white' : 'bg-[#613C4C] text-white border border-[#FF1457]/30'}`}
                                         />

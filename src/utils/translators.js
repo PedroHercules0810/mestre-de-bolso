@@ -19,14 +19,16 @@ export const normalizeForSearch = (str) => {
         .trim();
 };
 
-// Verifica se um termo buscado bate com o nome em Inglês OU Português
+// Verifica se um termo buscado bate com o nome em Inglês OU Português (Monstros, Itens e Magias)
 export const matchesBilingualSearch = (originalName, searchTerm) => {
     if (!searchTerm || !searchTerm.trim()) return true;
     const q = normalizeForSearch(searchTerm);
     const enNorm = normalizeForSearch(originalName);
     if (enNorm.includes(q)) return true;
     const ptNorm = normalizeForSearch(translateName(originalName, 'pt'));
-    return ptNorm.includes(q);
+    if (ptNorm.includes(q)) return true;
+    const ptSpellNorm = normalizeForSearch(translateSpellName(originalName, 'pt'));
+    return ptSpellNorm.includes(q);
 };
 
 // --- Glossário Oficial SRD (Monstros, Armas, Armaduras, Itens Mágicos) ---

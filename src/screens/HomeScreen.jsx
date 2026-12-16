@@ -32,7 +32,7 @@ export const HomeScreen = ({ onNavigate }) => {
             <div className="flex items-center bg-[#2B2C30] rounded-xl p-1 border border-[#453745]">
               <button onClick={() => setPartySize(Math.max(1, partySize - 1))} className="p-2 text-gray-400 hover:text-white transition-colors">-</button>
               <span className="flex-1 text-center font-bold text-lg text-white">{partySize}</span>
-              <button onClick={() => setPartySize(partySize + 1)} className="p-2 text-gray-400 hover:text-white transition-colors">+</button>
+              <button onClick={() => setPartySize(Math.min(20, partySize + 1))} className="p-2 text-gray-400 hover:text-white transition-colors">+</button>
             </div>
           </div>
           <div className="flex-1">

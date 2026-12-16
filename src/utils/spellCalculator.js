@@ -158,7 +158,7 @@ export const calculateSpellPower = ({
     targetScope = 'single', // 'single' | 'aoe'
     effectTier = 0,         // 0: Nenhum/Dano Puro, 1: Controle Leve (1º-2º), 2: Controle Forte/Voo (3º-4º), 3: Controle em Massa/Teleporte (5º-6º), 4: Alterar Realidade (7º-9º)
     halfOnSave = true       // DMG p. 283: Magias que não causam efeito em sucesso permitem ~25% mais dano no mesmo círculo
-}) => {
+} = {}) => {
     const avgDamage = parseDiceAverage(damageDice);
 
     if (!autoLevel) {

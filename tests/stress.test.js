@@ -724,6 +724,50 @@ test('19. Character Level-Up Engine (DMPC Progression 1 to 20, ASI, Feats & Spel
     assert.equal(overCap.level, 20, 'Level-up must cap strictly at level 20');
 });
 
+test('20. Null Safety, Overflow Clamping & Edge-Case Regression Audit', () => {
+    // Calculators called with no args, negative numbers, NaN, or extreme overflow values
+    const crDefault = calculateMonsterCR();
+    assert.ok(crDefault.cr !== undefined && crDefault.xp >= 10);
+    const crExtreme = calculateMonsterCR({ hp: 99999999, ac: -50, dpr: -100, attackBonus: 9999, saveDC: NaN });
+    assert.ok(crExtreme.cr !== undefined && Number.isFinite(crExtreme.xp));
+
+    const itemDefault = calculateItemPower();
+    assert.equal(itemDefault.powerIndex, 0);
+    const itemNeg = calculateItemPower({ magicBonus: -5, extraDamageTier: -3, spellEffectTier: -2 });
+    assert.ok(itemNeg.powerIndex >= 0, 'Item powerIndex must never be negative');
+
+    const spellDefault = calculateSpellPower();
+    assert.ok(spellDefault.level >= 0 && spellDefault.level <= 9);
+
+    const diceDefault = executeDicePoolRoll();
+    assert.equal(diceDefault.total, 0);
+
+    // Environment mapper with type: null and environments containing null (typeof null === "object" trap)
+    const envsNullType = getMonsterEnvironments({ name: 'Mystery', type: null, environments: [null, undefined, ''] });
+    assert.ok(Array.isArray(envsNullType) && envsNullType.length > 0);
+
+    // Homebrew class builder with null/empty form & null elements in levels array
+    const nullClass = buildHomebrewClassData(null);
+    assert.equal(nullClass.levels.length, 20);
+    const corruptedLevelsClass = buildHomebrewClassData({
+        name: 'Corrupted',
+        savingThrows: 'Strength and Wisdom',
+        levels: new Array(20).fill(null)
+    });
+    assert.equal(corruptedLevelsClass.levels.length, 20);
+    assert.equal(corruptedLevelsClass.core.savingThrows.pt, 'Strength and Wisdom');
+
+    // Bilingual search must also find spells translated via SPELL_NAMES_DICT
+    assert.equal(matchesBilingualSearch('Fireball', 'bola de fogo'), true);
+    assert.equal(matchesBilingualSearch('Cure Wounds', 'curar ferimentos'), true);
+
+    // Character sheet clamping extreme AC & null-safe level-up
+    const extremeChar = buildCharacterSheet({ name: 'Tank', ac: 999999, level: 999 });
+    assert.equal(extremeChar.ac, 99);
+    assert.equal(extremeChar.level, 20);
+    assert.equal(applyLevelUpToCharacter(null), null);
+});
+
 
 
 

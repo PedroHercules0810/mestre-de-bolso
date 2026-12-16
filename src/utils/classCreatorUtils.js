@@ -221,23 +221,26 @@ export const createDefault20Levels = (lang = 'pt') => {
  * de `CLASSES_DATA`, gerando automaticamente a Tabela de Progressão completa (1-20),
  * o Core da Classe e as Descrições de cada nível.
  */
-export const buildHomebrewClassData = (classForm, existingId = null, slugGenerator = null) => {
-    const cleanName = (classForm.name || '').trim() || 'Classe Homebrew';
+export const buildHomebrewClassData = (classForm = {}, existingId = null, slugGenerator = null) => {
+    const safeForm = classForm && typeof classForm === 'object' ? classForm : {};
+    const cleanName = (safeForm.name || '').trim() || 'Classe Homebrew';
     const id = existingId || (slugGenerator ? slugGenerator('hb-class', cleanName) : `hb-class-${Date.now()}`);
-    const hitDie = ['d6', 'd8', 'd10', 'd12'].includes(classForm.hitDie) ? classForm.hitDie : 'd8';
-    const tagline = (classForm.tagline || '').trim() || 'Uma classe personalizada criada pelo Mestre.';
-    const subclass = (classForm.subclass || '').trim() || 'Arquétipo Homebrew';
-    const primaryAbility = (classForm.primaryAbility || '').trim() || 'Força ou Destreza';
-    const savingThrows = Array.isArray(classForm.savingThrows) && classForm.savingThrows.length > 0
-        ? classForm.savingThrows.join(' e ')
-        : 'Constituição e Sabedoria';
-    const skills = (classForm.skills || '').trim() || 'Escolha 2 perícias relacionadas à classe';
-    const weapons = (classForm.weapons || '').trim() || 'Armas Simples e Marciais';
-    const armor = (classForm.armor || '').trim() || 'Armaduras Leves, Médias e Escudos';
-    const tools = (classForm.tools || '').trim() || 'Nenhuma';
-    const casterType = classForm.casterType || 'none';
+    const hitDie = ['d6', 'd8', 'd10', 'd12'].includes(safeForm.hitDie) ? safeForm.hitDie : 'd8';
+    const tagline = (safeForm.tagline || '').trim() || 'Uma classe personalizada criada pelo Mestre.';
+    const subclass = (safeForm.subclass || '').trim() || 'Arquétipo Homebrew';
+    const primaryAbility = (safeForm.primaryAbility || '').trim() || 'Força ou Destreza';
+    const savingThrows = Array.isArray(safeForm.savingThrows) && safeForm.savingThrows.length > 0
+        ? safeForm.savingThrows.join(' e ')
+        : (typeof safeForm.savingThrows === 'string' && safeForm.savingThrows.trim()
+            ? safeForm.savingThrows.trim()
+            : 'Constituição e Sabedoria');
+    const skills = (safeForm.skills || '').trim() || 'Escolha 2 perícias relacionadas à classe';
+    const weapons = (safeForm.weapons || '').trim() || 'Armas Simples e Marciais';
+    const armor = (safeForm.armor || '').trim() || 'Armaduras Leves, Médias e Escudos';
+    const tools = (safeForm.tools || '').trim() || 'Nenhuma';
+    const casterType = safeForm.casterType || 'none';
 
-    const customCols = Array.isArray(classForm.customColumns) ? classForm.customColumns : [];
+    const customCols = Array.isArray(safeForm.customColumns) ? safeForm.customColumns : [];
     const extraColumns = customCols
         .filter(c => c && c.key && (c.label || '').trim())
         .map(c => ({
@@ -260,25 +263,26 @@ export const buildHomebrewClassData = (classForm, existingId = null, slugGenerat
         });
     }
 
-    const rawLevels = Array.isArray(classForm.levels) && classForm.levels.length === 20
-        ? classForm.levels
+    const rawLevels = Array.isArray(safeForm.levels) && safeForm.levels.length === 20
+        ? safeForm.levels
         : createDefault20Levels('pt');
 
     const levels = rawLevels.map((lvlObj, idx) => {
+        const safeLvlObj = lvlObj && typeof lvlObj === 'object' ? lvlObj : {};
         const levelNum = idx + 1;
         const profBonus = getProfBonusForLevel(levelNum);
         const extra = {};
 
         for (const col of customCols) {
             if (col && col.key) {
-                extra[col.key] = (lvlObj.colValues && lvlObj.colValues[col.key]) ? String(lvlObj.colValues[col.key]).trim() : '—';
+                extra[col.key] = (safeLvlObj.colValues && safeLvlObj.colValues[col.key]) ? String(safeLvlObj.colValues[col.key]).trim() : '—';
             }
         }
         if (casterType !== 'none') {
             extra._auto_slots = getCasterSlotForLevel(casterType, levelNum) || '—';
         }
 
-        const validFeatures = (Array.isArray(lvlObj.features) ? lvlObj.features : [])
+        const validFeatures = (Array.isArray(safeLvlObj.features) ? safeLvlObj.features : [])
             .filter(f => f && ((f.name || '').trim() || (f.desc || '').trim()))
             .map(f => {
                 const fName = (f.name || '').trim() || `Característica de ${levelNum}º Nível`;
@@ -328,7 +332,7 @@ export const buildHomebrewClassData = (classForm, existingId = null, slugGenerat
         levels,
         homebrew_meta: {
             rawForm: {
-                ...classForm,
+                ...safeForm,
                 name: cleanName,
                 hitDie
             }
