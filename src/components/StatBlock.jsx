@@ -11,6 +11,7 @@ import {
     translateCommaList
 } from '../utils/translators';
 import { useMonsterNeuralTranslation } from '../services/translatorService';
+import { LinkedImagesStrip } from './LinkedImagesStrip';
 
 export const StatBlock = ({ monster, lang }) => {
   const { unitSystem = 'm' } = useAppContext() || {};
@@ -178,6 +179,13 @@ export const StatBlock = ({ monster, lang }) => {
               </span>
           )}
       </div>
+
+      <LinkedImagesStrip
+          entityType="monster"
+          entityId={monster.slug}
+          entityLabel={translateName(safeText(monster.name), lang)}
+          compact
+      />
 
       <div className="border-b-2 border-[#453745] pb-2.5 mb-2.5 text-xs space-y-1">
           <p>

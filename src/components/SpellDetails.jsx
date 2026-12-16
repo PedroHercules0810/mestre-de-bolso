@@ -4,6 +4,7 @@ import { useAppContext } from '../context/AppContext';
 import { safeText, formatDistanceUnits } from '../utils/helpers';
 import { translateSpellName, translateTerm } from '../utils/translators';
 import { useSmartDescription } from '../services/translatorService';
+import { LinkedImagesStrip } from './LinkedImagesStrip';
 
 const formatCastingTime = (ct, reactionCond, lang) => {
     const raw = String(ct || 'action').toLowerCase().trim();
@@ -147,6 +148,13 @@ export const SpellDetailsCard = ({ spell, lang, t }) => {
                     )}
                 </div>
             </div>
+
+            <LinkedImagesStrip
+                entityType="spell"
+                entityId={spell.slug}
+                entityLabel={translateSpellName(safeText(spell.name), lang)}
+                compact
+            />
 
             {/* Metadata Grid */}
             <div className="grid grid-cols-2 gap-2 text-xs bg-[#35313B] p-3 rounded-lg border border-[#453745]">

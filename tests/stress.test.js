@@ -44,6 +44,46 @@ import {
     buildCharacterSheet,
     applyLevelUpToCharacter
 } from '../src/utils/characterUtils.js';
+import {
+    BARD_TAG_COLORS,
+    stripFileExtension,
+    formatAudioDuration,
+    formatFileSize,
+    createBardFolder,
+    createBardTag,
+    createBardTrackMeta,
+    toggleTrackTag,
+    removeFolderFromTracks,
+    removeTagFromTracks,
+    filterBardTracks
+} from '../src/utils/bardUtils.js';
+import {
+    LIBRARY_TAG_COLORS,
+    stripPdfExtension,
+    formatPdfSize,
+    createLibraryFolder,
+    createLibraryTag,
+    createLibraryDocMeta,
+    toggleDocTag,
+    removeFolderFromDocs,
+    removeTagFromDocs,
+    filterLibraryDocs
+} from '../src/utils/libraryUtils.js';
+import {
+    GALLERY_TAG_COLORS,
+    LINK_ENTITY_TYPES,
+    stripImageExtension,
+    formatImageSize,
+    createGalleryFolder,
+    createGalleryTag,
+    createGalleryImageMeta,
+    addLinkToImage,
+    removeLinkFromImage,
+    getImagesLinkedToEntity,
+    removeFolderFromImages,
+    removeTagFromImages,
+    filterGalleryImages
+} from '../src/utils/galleryUtils.js';
 import { executeDicePoolRoll, formatPoolFormula, DICE_TYPES } from '../src/utils/diceRoller.js';
 import { generateAdvancedLoot, generateEncounterLoot } from '../src/utils/lootGenerator.js';
 import { getMonsterEnvironments, ENVIRONMENTS_LIST } from '../src/utils/environmentMapper.js';
@@ -766,6 +806,210 @@ test('20. Null Safety, Overflow Clamping & Edge-Case Regression Audit', () => {
     assert.equal(extremeChar.ac, 99);
     assert.equal(extremeChar.level, 20);
     assert.equal(applyLevelUpToCharacter(null), null);
+});
+
+test('21. Bard Soundboard Engine (Folders, Custom Tags, Multi-Track Tagging & Filtering)', () => {
+    assert.ok(BARD_TAG_COLORS.length >= 6);
+    assert.equal(stripFileExtension('taverna_medieval_noite.mp3'), 'taverna medieval noite');
+    assert.equal(formatAudioDuration(125), '02:05');
+    assert.equal(formatAudioDuration(3661), '1:01:01');
+    assert.equal(formatAudioDuration(-5), '--:--');
+    assert.equal(formatFileSize(1536), '2 KB');
+    assert.equal(formatFileSize(2 * 1024 * 1024), '2.0 MB');
+
+    // Folders & duplicate prevention (accent/case insensitive)
+    const f1 = createBardFolder('Combates', []);
+    const fDup = createBardFolder('combates', [f1]);
+    assert.equal(fDup.id, f1.id);
+    const f2 = createBardFolder('Taverna', [f1]);
+    assert.notEqual(f1.id, f2.id);
+
+    // Tags & reuse across multiple tracks
+    const tBoss = createBardTag('Chefe', 'magenta', []);
+    const tRain = createBardTag('Chuva', 'sky', [tBoss]);
+    const tDup = createBardTag('  chefe ', 'amber', [tBoss, tRain]);
+    assert.equal(tDup.id, tBoss.id);
+
+    let tr1 = createBardTrackMeta({ name: 'Dragão Vermelho', fileName: 'dragon.mp3', folderId: f1.id, tags: [tBoss.id] });
+    const tr2 = createBardTrackMeta({ name: 'Lich Sombrio', fileName: 'lich.ogg', folderId: f1.id, tags: [tBoss.id, tRain.id] });
+    const tr3 = createBardTrackMeta({ name: 'Chuva na Taverna', fileName: 'tavern_rain.wav', folderId: f2.id, tags: [tRain.id] });
+    const tr4 = createBardTrackMeta({ name: 'Trovão', fileName: 'thunder.mp3', folderId: null, tags: [] });
+
+    // Toggle tag add/remove
+    tr1 = toggleTrackTag(tr1, tRain.id);
+    assert.equal(tr1.tags.length, 2);
+    tr1 = toggleTrackTag(tr1, tRain.id);
+    assert.equal(tr1.tags.length, 1);
+
+    const tracks = [tr1, tr2, tr3, tr4];
+
+    // Filter by tag (same tag shared by tr1 and tr2)
+    assert.equal(filterBardTracks(tracks, { selectedTagId: tBoss.id }).length, 2);
+    assert.equal(filterBardTracks(tracks, { selectedTagId: tRain.id }).length, 2);
+
+    // Filter by folder
+    assert.equal(filterBardTracks(tracks, { folderId: f1.id }).length, 2);
+    assert.equal(filterBardTracks(tracks, { folderId: 'unassigned' }).length, 1);
+
+    // Search by name (accent-insensitive)
+    assert.equal(filterBardTracks(tracks, { searchQuery: 'dragao' }).length, 1);
+    assert.equal(filterBardTracks(tracks, { searchQuery: 'trovao' }).length, 1);
+
+    // Combined filter (folder + tag + name)
+    assert.equal(filterBardTracks(tracks, { folderId: f1.id, selectedTagId: tRain.id, searchQuery: 'lich' }).length, 1);
+
+    // Safe folder deletion moves tracks to unassigned without deleting tracks
+    const afterFolderDel = removeFolderFromTracks(tracks, f1.id);
+    assert.equal(afterFolderDel.length, 4);
+    assert.equal(afterFolderDel.filter(t => t.folderId === null).length, 3);
+
+    // Safe tag deletion removes tag from all tracks
+    const afterTagDel = removeTagFromTracks(tracks, tBoss.id);
+    assert.equal(filterBardTracks(afterTagDel, { selectedTagId: tBoss.id }).length, 0);
+});
+
+test('22. PDF Library Engine (Folders, Custom Tags, Bookmarks, Notes & Filtering)', () => {
+    assert.ok(LIBRARY_TAG_COLORS.length >= 6);
+    assert.equal(stripPdfExtension('Livro_do_Jogador_2024.PDF'), 'Livro do Jogador 2024');
+    assert.equal(formatPdfSize(512), '512 B');
+    assert.equal(formatPdfSize(512 * 1024), '512 KB');
+    assert.equal(formatPdfSize(15 * 1024 * 1024), '15.0 MB');
+
+    const fBooks = createLibraryFolder('Livros Base', []);
+    const fDup = createLibraryFolder('livros base', [fBooks]);
+    assert.equal(fDup.id, fBooks.id);
+    const fSheets = createLibraryFolder('Fichas', [fBooks]);
+
+    const tRules = createLibraryTag('Regras', 'magenta', []);
+    const tPlayers = createLibraryTag('Jogadores', 'emerald', [tRules]);
+    assert.equal(createLibraryTag('REGRAS', 'sky', [tRules, tPlayers]).id, tRules.id);
+
+    let d1 = createLibraryDocMeta({
+        name: 'Livro do Jogador 5.5e',
+        fileName: 'phb_2024.pdf',
+        size: 18 * 1024 * 1024,
+        folderId: fBooks.id,
+        tags: [tRules.id],
+        bookmarkPage: 142,
+        notes: 'Tabela de armas e maestrias'
+    });
+    const d2 = createLibraryDocMeta({
+        name: 'Guia do Mestre',
+        fileName: 'dmg_2024.pdf',
+        folderId: fBooks.id,
+        tags: [tRules.id],
+        bookmarkPage: -10
+    });
+    const d3 = createLibraryDocMeta({
+        name: 'Ficha do Kaelen',
+        fileName: 'kaelen.pdf',
+        folderId: fSheets.id,
+        tags: [tPlayers.id]
+    });
+    const d4 = createLibraryDocMeta({
+        name: 'Mapa de Waterdeep',
+        fileName: 'waterdeep.pdf',
+        folderId: null,
+        tags: []
+    });
+
+    assert.equal(d1.bookmarkPage, 142);
+    assert.equal(d2.bookmarkPage, null);
+
+    d1 = toggleDocTag(d1, tPlayers.id);
+    assert.equal(d1.tags.length, 2);
+    d1 = toggleDocTag(d1, tPlayers.id);
+    assert.equal(d1.tags.length, 1);
+
+    const docs = [d1, d2, d3, d4];
+
+    assert.equal(filterLibraryDocs(docs, { selectedTagId: tRules.id }).length, 2);
+    assert.equal(filterLibraryDocs(docs, { folderId: fBooks.id }).length, 2);
+    assert.equal(filterLibraryDocs(docs, { folderId: 'unassigned' }).length, 1);
+    assert.equal(filterLibraryDocs(docs, { searchQuery: 'maestrias' }).length, 1);
+    assert.equal(filterLibraryDocs(docs, { searchQuery: 'kaelen' }).length, 1);
+
+    const afterFolderDel = removeFolderFromDocs(docs, fBooks.id);
+    assert.equal(afterFolderDel.length, 4);
+    assert.equal(afterFolderDel.filter(d => d.folderId === null).length, 3);
+
+    const afterTagDel = removeTagFromDocs(docs, tRules.id);
+    assert.equal(filterLibraryDocs(afterTagDel, { selectedTagId: tRules.id }).length, 0);
+});
+
+test('23. Image Gallery & Entity Linking Engine (Characters, Monsters, Items & Spells)', () => {
+    assert.ok(GALLERY_TAG_COLORS.length >= 6);
+    assert.equal(LINK_ENTITY_TYPES.length, 4);
+    assert.equal(stripImageExtension('dragao_vermelho_token.webp'), 'dragao vermelho token');
+    assert.equal(formatImageSize(256 * 1024), '256 KB');
+
+    const fMaps = createGalleryFolder('Mapas', []);
+    assert.equal(createGalleryFolder('mapas', [fMaps]).id, fMaps.id);
+    const fArt = createGalleryFolder('Artes', [fMaps]);
+
+    const tBoss = createGalleryTag('Chefe', 'magenta', []);
+    const tNpc = createGalleryTag('Retrato', 'emerald', [tBoss]);
+
+    let img1 = createGalleryImageMeta({
+        name: 'Kaelen Retrato',
+        fileName: 'kaelen.png',
+        folderId: fArt.id,
+        tags: [tNpc.id],
+        links: [
+            { type: 'character', id: 'char-1', label: 'Kaelen' },
+            { type: 'character', id: 'char-1', label: 'Kaelen duplicado' }, // must deduplicate
+            { type: 'invalid', id: 'x', label: 'Ignored' }
+        ]
+    });
+    assert.equal(img1.links.length, 1);
+
+    // Add links to Monster, Item, and Spell on images
+    img1 = addLinkToImage(img1, { type: 'item', id: 'longsword', label: 'Espada Longa' });
+    assert.equal(img1.links.length, 2);
+
+    const img2 = createGalleryImageMeta({
+        name: 'Dragão Vermelho Ancião',
+        fileName: 'red_dragon.jpg',
+        folderId: fArt.id,
+        tags: [tBoss.id],
+        links: [
+            { type: 'monster', id: 'ancient-red-dragon', label: 'Dragão Vermelho Ancião' },
+            { type: 'spell', id: 'fireball', label: 'Bola de Fogo' }
+        ]
+    });
+
+    const img3 = createGalleryImageMeta({
+        name: 'Mapa da Caverna',
+        fileName: 'cave.png',
+        folderId: fMaps.id,
+        tags: [],
+        links: []
+    });
+
+    const images = [img1, img2, img3];
+
+    // Lookup linked images by entity type + id
+    assert.equal(getImagesLinkedToEntity(images, 'character', 'char-1').length, 1);
+    assert.equal(getImagesLinkedToEntity(images, 'monster', 'ancient-red-dragon').length, 1);
+    assert.equal(getImagesLinkedToEntity(images, 'item', 'longsword').length, 1);
+    assert.equal(getImagesLinkedToEntity(images, 'spell', 'fireball').length, 1);
+    assert.equal(getImagesLinkedToEntity(images, 'monster', 'goblin').length, 0);
+
+    // Unlink cleanly
+    const unlinked = removeLinkFromImage(img1, 'item', 'longsword');
+    assert.equal(unlinked.links.length, 1);
+    assert.equal(getImagesLinkedToEntity([unlinked], 'item', 'longsword').length, 0);
+
+    // Search by linked entity name, folder, and tag
+    assert.equal(filterGalleryImages(images, { searchQuery: 'bola de fogo' }).length, 1);
+    assert.equal(filterGalleryImages(images, { folderId: fMaps.id }).length, 1);
+    assert.equal(filterGalleryImages(images, { selectedTagId: tBoss.id }).length, 1);
+
+    // Safe folder & tag deletion
+    const afterFolderDel = removeFolderFromImages(images, fArt.id);
+    assert.equal(afterFolderDel.filter(i => i.folderId === null).length, 2);
+    const afterTagDel = removeTagFromImages(images, tBoss.id);
+    assert.equal(filterGalleryImages(afterTagDel, { selectedTagId: tBoss.id }).length, 0);
 });
 
 

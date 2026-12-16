@@ -74,6 +74,9 @@ Acompanhe o que já foi feito e o que vem por aí. Sugestões são bem-vindas na
 - [x] Raças e Homebrew de raças
 - [x] Criador de fichas de personagens, DMPCs e NPCs (com evolução de nível)
 - [x] Rolador de dados integrado
+- [x] Aba Bardo (mesa de som offline com pastas, tags e busca de áudios)
+- [x] Aba Biblioteca (livros, fichas e documentos PDF offline com pastas, tags, marcador de página e busca)
+- [x] Aba Imagens (galeria offline com pastas, tags e vínculos com fichas, monstros, itens e magias)
 
 ### 🚧 Em desenvolvimento
 

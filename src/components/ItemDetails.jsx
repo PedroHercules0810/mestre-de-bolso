@@ -4,6 +4,7 @@ import { useAppContext } from '../context/AppContext';
 import { safeText, formatDistanceUnits } from '../utils/helpers';
 import { translateName, translateTerm } from '../utils/translators';
 import { useSmartDescription } from '../services/translatorService';
+import { LinkedImagesStrip } from './LinkedImagesStrip';
 
 export const ItemDetailsCard = ({ item, lang }) => {
     const { unitSystem = 'm' } = useAppContext() || {};
@@ -38,6 +39,13 @@ export const ItemDetailsCard = ({ item, lang }) => {
                     </span>
                 )}
             </div>
+
+            <LinkedImagesStrip
+                entityType="item"
+                entityId={item.slug}
+                entityLabel={translateName(safeText(item.name), lang)}
+                compact
+            />
             
             {(item.cost || item.damage_dice || item.ac_string || item.weight || (item.properties && item.properties.length > 0)) && (
                 <div className="text-xs space-y-1 font-bold bg-[#35313B] p-3 rounded-lg border border-[#453745]">

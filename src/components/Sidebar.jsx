@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { 
   Skull, Book, Dices, Swords, Package, Search, Gem, Shield, 
-  BookOpen, Settings, RotateCcw, ScrollText, X, ArrowRight, Sparkles, Flame, Award, Users, UserPlus 
+  BookOpen, Settings, RotateCcw, ScrollText, X, ArrowRight, Sparkles, Flame, Award, Users, UserPlus, Music, BookMarked, Image
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 
 export const Sidebar = ({ isOpen, onClose, onNavigate, currentRoute, t, lang }) => {
     const { itemsTab, setItemsTab } = useAppContext();
-    const [expanded, setExpanded] = useState({ monsters: true, items: true, spells: true, classes: true, races: true, characters: true, dm: true, system: true });
+    const [expanded, setExpanded] = useState({ monsters: true, items: true, spells: true, classes: true, races: true, characters: true, bard: true, pdf_library: true, gallery: true, dm: true, system: true });
 
     const toggleCategory = (cat) => setExpanded(prev => ({ ...prev, [cat]: !prev[cat] }));
 
@@ -55,6 +55,24 @@ export const Sidebar = ({ isOpen, onClose, onNavigate, currentRoute, t, lang }) 
             id: 'characters', label: t.charactersMenu, icon: UserPlus,
             sub: [
                 { id: 'characters', label: t.charactersMenu, icon: UserPlus }
+            ]
+        },
+        {
+            id: 'bard', label: t.bardMenu, icon: Music,
+            sub: [
+                { id: 'bard', label: t.bardMenu, icon: Music }
+            ]
+        },
+        {
+            id: 'pdf_library', label: t.pdfLibraryMenu, icon: BookMarked,
+            sub: [
+                { id: 'pdf_library', label: t.pdfLibraryMenu, icon: BookMarked }
+            ]
+        },
+        {
+            id: 'gallery', label: t.galleryMenu, icon: Image,
+            sub: [
+                { id: 'gallery', label: t.galleryMenu, icon: Image }
             ]
         },
         {

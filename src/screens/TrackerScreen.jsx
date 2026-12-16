@@ -5,7 +5,7 @@ import { CONDITIONS } from '../constants/gameData';
 import { safeText } from '../utils/helpers';
 
 export const TrackerScreen = () => {
-    const { t, tracker, setTracker, currentTurn, setCurrentTurn, round, setRound, lang } = useAppContext();
+    const { t, tracker, setTracker, clearTracker, currentTurn, setCurrentTurn, round, setRound, lang } = useAppContext();
     const [showAddForm, setShowAddForm] = useState(false);
     const [newName, setNewName] = useState("");
     const [newInit, setNewInit] = useState("");
@@ -228,7 +228,7 @@ export const TrackerScreen = () => {
                 </form>
             )}
 
-            <button onClick={() => { setTracker([]); setCurrentTurn(-1); setRound(1); }} className="w-full text-[#FF1457] hover:text-white font-semibold py-3 text-sm flex items-center justify-center gap-2 mt-4 transition-colors">
+            <button onClick={clearTracker} className="w-full text-[#FF1457] hover:text-white font-semibold py-3 text-sm flex items-center justify-center gap-2 mt-4 transition-colors">
                 <Trash2 size={16} /> {t.clearTracker}
             </button>
         </div>

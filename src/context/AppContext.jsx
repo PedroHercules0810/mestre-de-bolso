@@ -7,6 +7,7 @@ import { safeText, getDeepStat } from '../utils/helpers';
 import { translateName } from '../utils/translators';
 import { getMonsterEnvironments } from '../utils/environmentMapper';
 import { generateEncounterLoot } from '../utils/lootGenerator';
+import { addLinkToImage, removeLinkFromImage } from '../utils/galleryUtils';
 
 export const AppContext = createContext();
 
@@ -20,6 +21,27 @@ const loadSafeArrayFromStorage = (key) => {
   } catch (e) {
     console.error(`Failed to load ${key}`, e);
     return [];
+  }
+};
+
+const loadSafeCombatState = () => {
+  try {
+    const saved = localStorage.getItem('mestre_combat_state');
+    if (!saved) return { tracker: [], currentTurn: -1, round: 1 };
+    const parsed = JSON.parse(saved);
+    const safeTracker = Array.isArray(parsed?.tracker)
+      ? parsed.tracker.filter(item => item && typeof item === 'object')
+      : [];
+    const rawTurn = parseInt(parsed?.currentTurn, 10);
+    const safeTurn = safeTracker.length === 0
+      ? -1
+      : (Number.isNaN(rawTurn) ? 0 : Math.max(0, Math.min(safeTracker.length - 1, rawTurn)));
+    const rawRound = parseInt(parsed?.round, 10);
+    const safeRound = Number.isNaN(rawRound) ? 1 : Math.max(1, rawRound);
+    return { tracker: safeTracker, currentTurn: safeTurn, round: safeRound };
+  } catch (e) {
+    console.error('Failed to load combat state', e);
+    return { tracker: [], currentTurn: -1, round: 1 };
   }
 };
 
@@ -55,9 +77,10 @@ export const AppProvider = ({ children }) => {
   const [itemsTab, setItemsTab] = useState('compendium'); 
   
   const [encounter, setEncounter] = useState(null);
-  const [tracker, setTracker] = useState([]);
-  const [currentTurn, setCurrentTurn] = useState(-1);
-  const [round, setRound] = useState(1);
+  const [initialCombat] = useState(() => loadSafeCombatState());
+  const [tracker, setTracker] = useState(initialCombat.tracker);
+  const [currentTurn, setCurrentTurn] = useState(initialCombat.currentTurn);
+  const [round, setRound] = useState(initialCombat.round);
   const [encounterError, setEncounterError] = useState(null);
   const [campaigns, setCampaigns] = useState(() => loadSafeArrayFromStorage('mestre_campaigns'));
   const [homebrewMonsters, setHomebrewMonsters] = useState(() => loadSafeArrayFromStorage('mestre_homebrew_monsters'));
@@ -68,6 +91,15 @@ export const AppProvider = ({ children }) => {
   const [homebrewRaces, setHomebrewRaces] = useState(() => loadSafeArrayFromStorage('mestre_homebrew_races'));
   const [compendiumRaces, setCompendiumRaces] = useState(() => loadSafeArrayFromStorage('mestre_compendium_races'));
   const [characters, setCharacters] = useState(() => loadSafeArrayFromStorage('mestre_characters'));
+  const [bardFolders, setBardFolders] = useState(() => loadSafeArrayFromStorage('mestre_bard_folders'));
+  const [bardTags, setBardTags] = useState(() => loadSafeArrayFromStorage('mestre_bard_tags'));
+  const [bardTracks, setBardTracks] = useState(() => loadSafeArrayFromStorage('mestre_bard_tracks'));
+  const [libraryFolders, setLibraryFolders] = useState(() => loadSafeArrayFromStorage('mestre_library_folders'));
+  const [libraryTags, setLibraryTags] = useState(() => loadSafeArrayFromStorage('mestre_library_tags'));
+  const [libraryDocs, setLibraryDocs] = useState(() => loadSafeArrayFromStorage('mestre_library_docs'));
+  const [galleryFolders, setGalleryFolders] = useState(() => loadSafeArrayFromStorage('mestre_gallery_folders'));
+  const [galleryTags, setGalleryTags] = useState(() => loadSafeArrayFromStorage('mestre_gallery_tags'));
+  const [galleryImages, setGalleryImages] = useState(() => loadSafeArrayFromStorage('mestre_gallery_images'));
 
   useEffect(() => {
     try {
@@ -156,6 +188,111 @@ export const AppProvider = ({ children }) => {
       console.error("Failed to save characters", e);
     }
   }, [characters]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mestre_bard_folders', JSON.stringify(bardFolders));
+    } catch (e) {
+      console.error("Failed to save bard folders", e);
+    }
+  }, [bardFolders]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mestre_bard_tags', JSON.stringify(bardTags));
+    } catch (e) {
+      console.error("Failed to save bard tags", e);
+    }
+  }, [bardTags]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mestre_bard_tracks', JSON.stringify(bardTracks));
+    } catch (e) {
+      console.error("Failed to save bard tracks", e);
+    }
+  }, [bardTracks]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mestre_library_folders', JSON.stringify(libraryFolders));
+    } catch (e) {
+      console.error("Failed to save library folders", e);
+    }
+  }, [libraryFolders]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mestre_library_tags', JSON.stringify(libraryTags));
+    } catch (e) {
+      console.error("Failed to save library tags", e);
+    }
+  }, [libraryTags]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mestre_library_docs', JSON.stringify(libraryDocs));
+    } catch (e) {
+      console.error("Failed to save library docs", e);
+    }
+  }, [libraryDocs]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mestre_gallery_folders', JSON.stringify(galleryFolders));
+    } catch (e) {
+      console.error("Failed to save gallery folders", e);
+    }
+  }, [galleryFolders]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mestre_gallery_tags', JSON.stringify(galleryTags));
+    } catch (e) {
+      console.error("Failed to save gallery tags", e);
+    }
+  }, [galleryTags]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mestre_gallery_images', JSON.stringify(galleryImages));
+    } catch (e) {
+      console.error("Failed to save gallery images", e);
+    }
+  }, [galleryImages]);
+
+  const linkImageToEntity = (imageId, link) => {
+    if (!imageId || !link) return;
+    setGalleryImages(prev => prev.map(img => (img.id === imageId ? addLinkToImage(img, link) : img)));
+  };
+
+  const unlinkImageFromEntity = (imageId, type, entityId) => {
+    if (!imageId || !type || !entityId) return;
+    setGalleryImages(prev => prev.map(img => (img.id === imageId ? removeLinkFromImage(img, type, entityId) : img)));
+  };
+
+  useEffect(() => {
+    try {
+      if (tracker.length === 0 && currentTurn === -1 && round === 1) {
+        localStorage.removeItem('mestre_combat_state');
+      } else {
+        localStorage.setItem('mestre_combat_state', JSON.stringify({ tracker, currentTurn, round }));
+      }
+    } catch (e) {
+      console.error("Failed to save combat state", e);
+    }
+  }, [tracker, currentTurn, round]);
+
+  const clearTracker = () => {
+    setTracker([]);
+    setCurrentTurn(-1);
+    setRound(1);
+    try {
+      localStorage.removeItem('mestre_combat_state');
+    } catch (e) {
+      console.error("Failed to clear combat state", e);
+    }
+  };
   
   const [debugLogs, setDebugLogs] = useState(["[SISTEMA] Aguardando ações..."]);
   const t = DICTIONARY[lang];
@@ -681,7 +818,7 @@ export const AppProvider = ({ children }) => {
       lang, setLang, unitSystem, setUnitSystem, t, monsters, items, spells, syncData, isSyncing, debugLogs, addLog,
       generateEncounter, encounter, setEncounter, encounterError, setEncounterError,
       addMonsterToEncounter, updateMonsterCount, addDirectlyToTracker, addCharacterToTracker,
-      tracker, setTracker, addToTracker, currentTurn, setCurrentTurn, round, setRound,
+      tracker, setTracker, addToTracker, clearTracker, currentTurn, setCurrentTurn, round, setRound,
       toastMsg, setToastMsg, itemsTab, setItemsTab,
       campaigns, setCampaigns, addEncounterToCampaign,
       homebrewMonsters, setHomebrewMonsters, sendHomebrewToBestiary, removeMonsterFromBestiary,
@@ -690,6 +827,16 @@ export const AppProvider = ({ children }) => {
       homebrewClasses, setHomebrewClasses, compendiumClasses, sendHomebrewToClasses, removeClassFromCompendium,
       homebrewRaces, setHomebrewRaces, compendiumRaces, sendHomebrewToRaces, removeRaceFromCompendium,
       characters, setCharacters,
+      bardFolders, setBardFolders,
+      bardTags, setBardTags,
+      bardTracks, setBardTracks,
+      libraryFolders, setLibraryFolders,
+      libraryTags, setLibraryTags,
+      libraryDocs, setLibraryDocs,
+      galleryFolders, setGalleryFolders,
+      galleryTags, setGalleryTags,
+      galleryImages, setGalleryImages,
+      linkImageToEntity, unlinkImageFromEntity,
       showToast
     }}>
       {children}

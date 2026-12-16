@@ -9,6 +9,7 @@ import { RACES_DATA } from '../constants/racesData';
 import { CLASSES_DATA } from '../constants/classesData';
 import { formatDistanceUnits } from '../utils/helpers';
 import { CatalogSearchPicker } from './CatalogSearchPicker';
+import { LinkedImagesStrip } from './LinkedImagesStrip';
 import {
     ABILITIES,
     CHARACTER_ROLES,
@@ -242,6 +243,8 @@ export const CharacterSheetView = ({ character, onUpdateCharacter, onEdit, onBac
             </div>
 
             {/* Banner Principal da Ficha */}
+            <LinkedImagesStrip entityType="character" entityId={character.id} entityLabel={character.name} />
+
             <div className="bg-gradient-to-br from-[#613C4C] via-[#35313B] to-[#2B2C30] rounded-2xl border border-[#FF1457]/50 shadow-xl overflow-hidden">
                 <div className="p-4 border-b border-[#453745] space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
