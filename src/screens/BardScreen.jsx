@@ -4,6 +4,7 @@ import {
     Repeat, Volume2, Edit3, Trash2, Check, Plus, Loader2
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import { ModalPortal } from '../components/ModalPortal';
 import { saveAudioBlobToDB, getAudioBlobFromDB, deleteAudioBlobFromDB } from '../services/db';
 import {
     BARD_TAG_COLORS,
@@ -914,10 +915,11 @@ export const BardScreen = () => {
             {/* MODAL 1: ENVIAR ARQUIVO(S) DE ÁUDIO                            */}
             {/* ============================================================== */}
             {showUploadModal && (
-                <div className="fixed inset-0 bg-[#2B2C30]/95 flex items-center justify-center p-4 z-50 overflow-y-auto">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
                     <form
                         onSubmit={handleSaveUpload}
-                        className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-md w-full space-y-4 my-auto max-h-[90vh] overflow-y-auto"
+                        className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-md w-full space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain"
                     >
                         <div className="flex items-center justify-between border-b border-[#453745] pb-3">
                             <h3 className="font-black text-white text-sm uppercase flex items-center gap-2">
@@ -1058,13 +1060,15 @@ export const BardScreen = () => {
                         </div>
                     </form>
                 </div>
+                </ModalPortal>
             )}
 
             {/* ============================================================== */}
             {/* MODAL 2: CRIAR / RENOMEAR PASTA                                */}
             {/* ============================================================== */}
             {showFolderModal && (
-                <div className="fixed inset-0 bg-[#2B2C30]/95 flex items-center justify-center p-4 z-50">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
                     <form onSubmit={handleSaveFolder} className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-sm w-full space-y-4">
                         <div className="flex items-center justify-between">
                             <h3 className="font-black text-white text-sm uppercase flex items-center gap-1.5">
@@ -1094,13 +1098,15 @@ export const BardScreen = () => {
                         </div>
                     </form>
                 </div>
+                </ModalPortal>
             )}
 
             {/* ============================================================== */}
             {/* MODAL 3: CRIAR NOVA TAG                                        */}
             {/* ============================================================== */}
             {showTagModal && (
-                <div className="fixed inset-0 bg-[#2B2C30]/95 flex items-center justify-center p-4 z-50">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
                     <form onSubmit={handleSaveNewTag} className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-sm w-full space-y-4">
                         <div className="flex items-center justify-between">
                             <h3 className="font-black text-white text-sm uppercase flex items-center gap-1.5">
@@ -1148,16 +1154,18 @@ export const BardScreen = () => {
                         </div>
                     </form>
                 </div>
+                </ModalPortal>
             )}
 
             {/* ============================================================== */}
             {/* MODAL 4: EDITAR ÁUDIO (NOME, PASTA, TAGS, LOOP)                */}
             {/* ============================================================== */}
             {editingTrack && (
-                <div className="fixed inset-0 bg-[#2B2C30]/95 flex items-center justify-center p-4 z-50 overflow-y-auto">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
                     <form
                         onSubmit={handleSaveEditTrack}
-                        className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-md w-full space-y-4 my-auto"
+                        className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-md w-full space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain"
                     >
                         <div className="flex items-center justify-between border-b border-[#453745] pb-3">
                             <h3 className="font-black text-white text-sm uppercase flex items-center gap-1.5">
@@ -1258,13 +1266,15 @@ export const BardScreen = () => {
                         </div>
                     </form>
                 </div>
+                </ModalPortal>
             )}
 
             {/* ============================================================== */}
             {/* MODAL 5: CONFIRMAÇÃO DE EXCLUSÃO (ÁUDIO / PASTA / TAG)         */}
             {/* ============================================================== */}
             {confirmDelete && (
-                <div className="fixed inset-0 bg-[#2B2C30]/95 flex items-center justify-center p-4 z-50">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
                     <div className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-sm w-full space-y-4">
                         <div className="flex items-center justify-between">
                             <h3 className="font-black text-sm uppercase text-[#FF1457] truncate">
@@ -1291,6 +1301,7 @@ export const BardScreen = () => {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
         </div>
     );

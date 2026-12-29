@@ -49,20 +49,18 @@
   }
 }
 
-/* Micro-transição sutil (somente compositor: opacity + transform) */
+/* Micro-transição sutil somente em opacity (nunca usa transform para não quebrar position: fixed dos modais) */
 @keyframes uiFadeIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 .animate-in {
-  animation: uiFadeIn 160ms ease-out both;
+  animation: uiFadeIn 150ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -3,6 +3,7 @@ import { SlidersHorizontal, ChevronDown, ChevronRight, Dices, Skull, Minus, Plus
 import { useAppContext } from '../context/AppContext';
 import { XP_BUDGET_5E } from '../constants/gameData';
 import { translateTerm } from '../utils/translators';
+import { ModalPortal } from '../components/ModalPortal';
 
 export const HomeScreen = ({ onNavigate }) => {
   const { t, generateEncounter, encounterError, setEncounterError, lang } = useAppContext();
@@ -186,7 +187,8 @@ export const HomeScreen = ({ onNavigate }) => {
       </div>
 
       {encounterError && (
-        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+        <ModalPortal>
+        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
           <div className="bg-[#28292F] p-6 rounded-2xl border border-white/[0.1] shadow-2xl max-w-sm w-full text-center space-y-4">
             <Skull size={40} className="mx-auto text-[#FF1457]" />
             <div className="space-y-1.5">
@@ -213,6 +215,7 @@ export const HomeScreen = ({ onNavigate }) => {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

@@ -1,3 +1,26 @@
+export const XP_LEVEL_TABLE = [
+  { level: 1, xp: 0, profBonus: 2 },
+  { level: 2, xp: 300, profBonus: 2 },
+  { level: 3, xp: 900, profBonus: 2 },
+  { level: 4, xp: 2700, profBonus: 2 },
+  { level: 5, xp: 6500, profBonus: 3 },
+  { level: 6, xp: 14000, profBonus: 3 },
+  { level: 7, xp: 23000, profBonus: 3 },
+  { level: 8, xp: 34000, profBonus: 3 },
+  { level: 9, xp: 48000, profBonus: 4 },
+  { level: 10, xp: 64000, profBonus: 4 },
+  { level: 11, xp: 85000, profBonus: 4 },
+  { level: 12, xp: 100000, profBonus: 4 },
+  { level: 13, xp: 120000, profBonus: 5 },
+  { level: 14, xp: 140000, profBonus: 5 },
+  { level: 15, xp: 165000, profBonus: 5 },
+  { level: 16, xp: 195000, profBonus: 5 },
+  { level: 17, xp: 225000, profBonus: 6 },
+  { level: 18, xp: 265000, profBonus: 6 },
+  { level: 19, xp: 305000, profBonus: 6 },
+  { level: 20, xp: 355000, profBonus: 6 }
+];
+
 export const XP_BUDGET_5E = {
   1: { low: 50, moderate: 75, high: 100 },
   2: { low: 100, moderate: 150, high: 200 },

@@ -5,6 +5,7 @@ import {
     Upload, HardDrive, Copy, Check, X, AlertTriangle, Trash2, FileJson
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import { ModalPortal } from '../components/ModalPortal';
 import {
     BACKUP_CATEGORIES,
     parseAndValidateBackup,
@@ -474,8 +475,9 @@ export const MenuScreen = ({ onNavigate }) => {
             {/* MODAL 1: EXPORTAR BACKUP (SELEÇÃO GRANULAR)                    */}
             {/* ============================================================== */}
             {showExportModal && (
-                <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 overflow-y-auto">
-                    <div className="bg-[#28292F] rounded-2xl border border-white/[0.12] shadow-2xl max-w-md w-full overflow-hidden my-auto">
+                <ModalPortal>
+                <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overscroll-contain">
+                    <div className="bg-[#28292F] rounded-2xl border border-white/[0.12] shadow-2xl max-w-md w-full overflow-hidden max-h-[88dvh] flex flex-col">
                         <div className="px-4 py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-2 bg-[#232429]">
                             <h3 className="font-bold text-sm text-white flex items-center gap-2">
                                 <FileJson size={16} className="text-[#FF1457]" /> {t.backupExportBtn}
@@ -490,7 +492,7 @@ export const MenuScreen = ({ onNavigate }) => {
                             </button>
                         </div>
 
-                        <div className="p-4 space-y-3">
+                        <div className="p-4 space-y-3 overflow-y-auto">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-medium text-zinc-300">{t.backupSelectWhat}</span>
                                 <div className="flex items-center gap-2 text-[11px] font-semibold">
@@ -571,14 +573,16 @@ export const MenuScreen = ({ onNavigate }) => {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             {/* ============================================================== */}
             {/* MODAL 2: IMPORTAR BACKUP (PRÉVIA + SELEÇÃO + MESCLAR/SUBST.)   */}
             {/* ============================================================== */}
             {showImportModal && (
-                <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 overflow-y-auto">
-                    <div className="bg-[#28292F] rounded-2xl border border-white/[0.12] shadow-2xl max-w-md w-full overflow-hidden my-auto">
+                <ModalPortal>
+                <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overscroll-contain">
+                    <div className="bg-[#28292F] rounded-2xl border border-white/[0.12] shadow-2xl max-w-md w-full overflow-hidden max-h-[88dvh] flex flex-col">
                         <div className="px-4 py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-2 bg-[#232429]">
                             <h3 className="font-bold text-sm text-white flex items-center gap-2">
                                 <Upload size={16} className="text-[#FF1457]" /> {t.backupImportBtn}
@@ -593,7 +597,7 @@ export const MenuScreen = ({ onNavigate }) => {
                             </button>
                         </div>
 
-                        <div className="p-4 space-y-3.5">
+                        <div className="p-4 space-y-3.5 overflow-y-auto">
                             <input
                                 ref={fileInputRef}
                                 type="file"
@@ -733,13 +737,15 @@ export const MenuScreen = ({ onNavigate }) => {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             {/* ============================================================== */}
             {/* MODAL 3: CONFIRMAÇÃO DUPLA — RESETAR TODO O APP                */}
             {/* ============================================================== */}
             {showResetModal && (
-                <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 overscroll-contain">
                     <div className="bg-[#28292F] p-5 rounded-2xl border border-red-500/40 shadow-2xl max-w-sm w-full space-y-4">
                         <div className="flex items-start gap-3">
                             <span className="size-10 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center shrink-0">
@@ -785,6 +791,7 @@ export const MenuScreen = ({ onNavigate }) => {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
         </div>
     );

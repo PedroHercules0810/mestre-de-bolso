@@ -3,6 +3,7 @@ import { Image, Link2, X, ZoomIn, ZoomOut, RotateCcw, Search, Check, Unlink } fr
 import { useAppContext } from '../context/AppContext';
 import { getImageBlobFromDB } from '../services/db';
 import { getImagesLinkedToEntity, normalizeGalleryText } from '../utils/galleryUtils';
+import { ModalPortal } from './ModalPortal';
 
 export const LinkedImagesStrip = ({ entityType, entityId, entityLabel = '', compact = false }) => {
     const ctx = useAppContext();
@@ -167,7 +168,8 @@ export const LinkedImagesStrip = ({ entityType, entityId, entityLabel = '', comp
 
             {/* Modal Lightbox em Tela Cheia */}
             {lightboxImg && (
-                <div className="fixed inset-0 bg-[#1e1f22]/98 z-[70] flex flex-col">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-[#1e1f22]/98 z-[70] flex flex-col overscroll-contain">
                     <div className="bg-[#35313B] border-b border-[#453745] px-3 pb-3 pt-[max(0.85rem,env(safe-area-inset-top))] flex items-center justify-between gap-2 shrink-0">
                         <h4 className="font-black text-white text-sm truncate flex-1">{lightboxImg.name}</h4>
                         <div className="flex items-center gap-1.5 shrink-0">
@@ -229,12 +231,14 @@ export const LinkedImagesStrip = ({ entityType, entityId, entityLabel = '', comp
                         </button>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             {/* Modal Picker Rápido de Imagens da Galeria */}
             {showPicker && (
-                <div className="fixed inset-0 bg-[#2B2C30]/95 z-[70] flex items-center justify-center p-4 overflow-y-auto">
-                    <div className="bg-[#35313B] p-4 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-md w-full space-y-3 my-auto max-h-[85vh] flex flex-col">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 z-[70] flex items-center justify-center p-4 overscroll-contain">
+                    <div className="bg-[#35313B] p-4 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-md w-full space-y-3 max-h-[85dvh] flex flex-col">
                         <div className="flex items-center justify-between border-b border-[#453745] pb-2.5 shrink-0">
                             <h4 className="font-black text-white text-xs uppercase flex items-center gap-1.5 truncate">
                                 <Link2 size={14} className="text-[#FF1457]" /> {t.galleryAddLinkBtn || (lang === 'pt' ? 'Vincular Imagem' : 'Link Image')}
@@ -305,6 +309,7 @@ export const LinkedImagesStrip = ({ entityType, entityId, entityLabel = '', comp
                         </button>
                     </div>
                 </div>
+                </ModalPortal>
             )}
         </div>
     );

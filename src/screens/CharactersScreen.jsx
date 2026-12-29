@@ -8,6 +8,7 @@ import { RACES_DATA } from '../constants/racesData';
 import { CLASSES_DATA } from '../constants/classesData';
 import { CharacterWizard } from '../components/CharacterWizard';
 import { CharacterSheetView } from '../components/CharacterSheetView';
+import { ModalPortal } from '../components/ModalPortal';
 import {
     CHARACTER_ROLES,
     getLocalizedText,
@@ -363,7 +364,8 @@ export const CharactersScreen = ({ onNavigate }) => {
 
             {/* Modal de Confirmação de Exclusão */}
             {deleteConfirmChar && (
-                <div className="fixed inset-0 bg-[#2B2C30]/95 flex items-center justify-center p-4 z-50">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
                     <div className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-sm w-full space-y-4">
                         <div className="flex items-center justify-between">
                             <h3 className="font-black text-sm uppercase text-[#FF1457]">
@@ -399,6 +401,7 @@ export const CharactersScreen = ({ onNavigate }) => {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
         </div>
     );

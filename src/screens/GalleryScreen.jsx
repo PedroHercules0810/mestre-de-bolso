@@ -4,6 +4,7 @@ import {
     Edit3, Trash2, Check, Plus, Loader2, ZoomIn, ZoomOut, RotateCcw
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import { ModalPortal } from '../components/ModalPortal';
 import { saveImageBlobToDB, getImageBlobFromDB, deleteImageBlobFromDB } from '../services/db';
 import { safeText } from '../utils/helpers';
 import { normalizeForSearch, translateName, translateSpellName } from '../utils/translators';
@@ -864,7 +865,8 @@ export const GalleryScreen = () => {
             {/* LIGHTBOX EM TELA CHEIA COM ZOOM E VÍNCULOS                     */}
             {/* ============================================================== */}
             {lightboxImg && (
-                <div className="fixed inset-0 bg-[#1e1f22]/98 z-50 flex flex-col">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-[#1e1f22]/98 z-50 flex flex-col overscroll-contain">
                     <div className="bg-[#35313B] border-b border-[#453745] px-3 pb-3 pt-[max(0.85rem,env(safe-area-inset-top))] flex items-center justify-between gap-2 shrink-0">
                         <div className="min-w-0 flex-1">
                             <h3 className="font-black text-white text-sm truncate">{lightboxImg.name}</h3>
@@ -944,16 +946,18 @@ export const GalleryScreen = () => {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             {/* ============================================================== */}
             {/* MODAL 1: ENVIAR IMAGEM(NS) + VÍNCULOS                          */}
             {/* ============================================================== */}
             {showUploadModal && (
-                <div className="fixed inset-0 bg-[#2B2C30]/95 flex items-center justify-center p-4 z-50 overflow-y-auto">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
                     <form
                         onSubmit={handleSaveUpload}
-                        className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-md w-full space-y-4 my-auto max-h-[90vh] overflow-y-auto"
+                        className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-md w-full space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain"
                     >
                         <div className="flex items-center justify-between border-b border-[#453745] pb-3">
                             <h3 className="font-black text-white text-sm uppercase flex items-center gap-2">
@@ -1107,13 +1111,15 @@ export const GalleryScreen = () => {
                         </div>
                     </form>
                 </div>
+                </ModalPortal>
             )}
 
             {/* ============================================================== */}
             {/* MODAL 2: CRIAR / RENOMEAR PASTA                                */}
             {/* ============================================================== */}
             {showFolderModal && (
-                <div className="fixed inset-0 bg-[#2B2C30]/95 flex items-center justify-center p-4 z-50">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
                     <form onSubmit={handleSaveFolder} className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-sm w-full space-y-4">
                         <div className="flex items-center justify-between">
                             <h3 className="font-black text-white text-sm uppercase flex items-center gap-1.5">
@@ -1143,13 +1149,15 @@ export const GalleryScreen = () => {
                         </div>
                     </form>
                 </div>
+                </ModalPortal>
             )}
 
             {/* ============================================================== */}
             {/* MODAL 3: CRIAR NOVA TAG                                        */}
             {/* ============================================================== */}
             {showTagModal && (
-                <div className="fixed inset-0 bg-[#2B2C30]/95 flex items-center justify-center p-4 z-50">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
                     <form onSubmit={handleSaveNewTag} className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-sm w-full space-y-4">
                         <div className="flex items-center justify-between">
                             <h3 className="font-black text-white text-sm uppercase flex items-center gap-1.5">
@@ -1197,16 +1205,18 @@ export const GalleryScreen = () => {
                         </div>
                     </form>
                 </div>
+                </ModalPortal>
             )}
 
             {/* ============================================================== */}
             {/* MODAL 4: EDITAR IMAGEM & VÍNCULOS                              */}
             {/* ============================================================== */}
             {editingImg && (
-                <div className="fixed inset-0 bg-[#2B2C30]/95 flex items-center justify-center p-4 z-[60] overflow-y-auto">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-[60] overscroll-contain">
                     <form
                         onSubmit={handleSaveEditImage}
-                        className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-md w-full space-y-4 my-auto max-h-[90vh] overflow-y-auto"
+                        className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-md w-full space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain"
                     >
                         <div className="flex items-center justify-between border-b border-[#453745] pb-3">
                             <h3 className="font-black text-white text-sm uppercase flex items-center gap-1.5">
@@ -1321,13 +1331,15 @@ export const GalleryScreen = () => {
                         </div>
                     </form>
                 </div>
+                </ModalPortal>
             )}
 
             {/* ============================================================== */}
             {/* MODAL 5: CONFIRMAÇÃO DE EXCLUSÃO (IMAGEM / PASTA / TAG)        */}
             {/* ============================================================== */}
             {confirmDelete && (
-                <div className="fixed inset-0 bg-[#2B2C30]/95 flex items-center justify-center p-4 z-50">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
                     <div className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-sm w-full space-y-4">
                         <div className="flex items-center justify-between">
                             <h3 className="font-black text-sm uppercase text-[#FF1457] truncate">
@@ -1354,6 +1366,7 @@ export const GalleryScreen = () => {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
         </div>
     );

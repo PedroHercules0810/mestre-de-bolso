@@ -1,5 +1,40 @@
+import { XP_LEVEL_TABLE } from './gameData.js';
+
+const buildXpTableItems = (lang) =>
+  XP_LEVEL_TABLE.map((row, idx) => {
+    const nextRow = XP_LEVEL_TABLE[idx + 1] || null;
+    const deltaToNext = nextRow ? nextRow.xp - row.xp : null;
+    const xpFormatted = row.xp.toLocaleString(lang === 'pt' ? 'pt-BR' : 'en-US');
+    const nextDeltaFormatted = deltaToNext != null ? deltaToNext.toLocaleString(lang === 'pt' ? 'pt-BR' : 'en-US') : null;
+
+    if (lang === 'pt') {
+      return {
+        name: `Nível ${row.level} — ${xpFormatted} XP`,
+        desc: nextRow
+          ? `XP total: ${xpFormatted} • Faltam +${nextDeltaFormatted} XP para o Nível ${nextRow.level} • Bônus de Proficiência: +${row.profBonus}`
+          : `XP total: ${xpFormatted} • Nível máximo • Bônus de Proficiência: +${row.profBonus}`,
+        level: row.level,
+        xp: row.xp,
+        deltaToNext,
+        profBonus: row.profBonus
+      };
+    }
+
+    return {
+      name: `Level ${row.level} — ${xpFormatted} XP`,
+      desc: nextRow
+        ? `Total XP: ${xpFormatted} • +${nextDeltaFormatted} XP needed for Level ${nextRow.level} • Proficiency Bonus: +${row.profBonus}`
+        : `Total XP: ${xpFormatted} • Max level • Proficiency Bonus: +${row.profBonus}`,
+      level: row.level,
+      xp: row.xp,
+      deltaToNext,
+      profBonus: row.profBonus
+    };
+  });
+
 export const REFERENCE_DATA = {
   en: [
+    { title: "Character Advancement (XP Table)", isXpTable: true, items: buildXpTableItems('en') },
     { title: "Actions in Combat", items: [
         { name: "Dodge", desc: "Until the start of your next turn, any attack roll made against you has Disadvantage if you can see the attacker. You also have Advantage on Dex saves." },
         { name: "Dash", desc: "Gain extra movement for the current turn equal to your speed, after applying any modifiers." },
@@ -69,6 +104,7 @@ export const REFERENCE_DATA = {
     ]}
   ],
   pt: [
+    { title: "Evolução de Personagem (Tabela de XP)", isXpTable: true, items: buildXpTableItems('pt') },
     { title: "Ações em Combate", items: [
         { name: "Esquivar", desc: "Até o início do seu próximo turno, qualquer jogada de ataque contra você tem Desvantagem (se você puder ver o atacante). Você também tem Vantagem em testes de Des." },
         { name: "Disparada", desc: "Ganha movimento extra no turno atual igual ao seu deslocamento (após aplicar modificadores)." },

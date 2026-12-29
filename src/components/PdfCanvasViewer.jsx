@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { ModalPortal } from './ModalPortal';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -352,7 +353,8 @@ export const PdfCanvasViewer = ({
     const isBookmarkedHere = doc?.bookmarkPage === currentPage;
 
     return (
-        <div className="fixed inset-0 bg-[#1e1f22] z-50 flex flex-col">
+        <ModalPortal>
+        <div className="fixed inset-0 bg-[#1e1f22] z-50 flex flex-col overscroll-contain">
             {/* Cabeçalho (com folga segura para status bar / notch Android) */}
             <div className="bg-[#35313B] border-b border-[#453745] px-3 pb-3 pt-[max(0.85rem,env(safe-area-inset-top))] flex items-center justify-between gap-2 shrink-0 shadow-md">
                 <div className="min-w-0 flex-1">
@@ -530,5 +532,6 @@ export const PdfCanvasViewer = ({
                 </div>
             )}
         </div>
+        </ModalPortal>
     );
 };

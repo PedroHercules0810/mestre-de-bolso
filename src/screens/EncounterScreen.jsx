@@ -4,12 +4,14 @@ import { useAppContext } from '../context/AppContext';
 import { safeText } from '../utils/helpers';
 import { translateName } from '../utils/translators';
 import { StatBlock } from '../components/StatBlock';
+import { ModalPortal } from '../components/ModalPortal';
 
 export const EncounterScreen = ({ onNavigate }) => {
   const { t, encounter, setEncounter, addToTracker, updateMonsterCount, lang, campaigns, addEncounterToCampaign } = useAppContext();
   const [expanded, setExpanded] = useState({});
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [selectedCampaignId, setSelectedCampaignId] = useState("");
+  const [selectedSessionId, setSelectedSessionId] = useState("");
   const [customEncounterName, setCustomEncounterName] = useState("");
 
   if (!encounter || !encounter.monsters || encounter.monsters.length === 0) {
@@ -29,6 +31,7 @@ export const EncounterScreen = ({ onNavigate }) => {
       if (campaigns.length > 0 && !selectedCampaignId) {
           setSelectedCampaignId(campaigns[0].id);
       }
+      setSelectedSessionId("");
       setCustomEncounterName("");
       setShowSaveModal(true);
   };
@@ -37,13 +40,15 @@ export const EncounterScreen = ({ onNavigate }) => {
       e.preventDefault();
       const targetId = selectedCampaignId || (campaigns[0] && campaigns[0].id);
       if (!targetId) return;
-      addEncounterToCampaign(targetId, customEncounterName);
+      addEncounterToCampaign(targetId, customEncounterName, null, selectedSessionId || null);
       setShowSaveModal(false);
       setCustomEncounterName("");
+      setSelectedSessionId("");
   };
 
   const selectedCampObj = campaigns.find(c => c.id === (selectedCampaignId || (campaigns[0] && campaigns[0].id)));
-  const nextEncounterNumber = selectedCampObj ? (selectedCampObj.encounters || []).length : 0;
+  const selectedCampSessions = Array.isArray(selectedCampObj?.sessions) ? selectedCampObj.sessions : [];
+  const nextEncounterNumber = selectedCampObj ? (selectedCampObj.encounters || []).length + 1 : 1;
 
   const renderEncounterLoot = (loot) => {
       if (!loot) return <p className="text-white text-xs">-</p>;
@@ -117,7 +122,8 @@ export const EncounterScreen = ({ onNavigate }) => {
       </div>
 
       {showSaveModal && (
-        <div className="fixed inset-0 bg-[#2B2C30]/90 flex items-center justify-center p-4 z-50 animate-in fade-in">
+        <ModalPortal>
+        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
           <div className="bg-[#35313B] p-6 rounded-2xl border border-[#FF1457]/50 shadow-2xl max-w-sm w-full">
             <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
               <ScrollText size={20} className="text-[#FF1457]" /> {t.saveToCampaign}
@@ -143,7 +149,10 @@ export const EncounterScreen = ({ onNavigate }) => {
                   </label>
                   <select
                     value={selectedCampaignId || campaigns[0].id}
-                    onChange={(e) => setSelectedCampaignId(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedCampaignId(e.target.value);
+                      setSelectedSessionId("");
+                    }}
                     className="w-full bg-[#2B2C30] border border-[#453745] text-white rounded-xl p-3 outline-none focus:border-[#FF1457] transition-colors font-bold text-sm"
                   >
                     {campaigns.map(camp => (
@@ -151,6 +160,24 @@ export const EncounterScreen = ({ onNavigate }) => {
                     ))}
                   </select>
                 </div>
+
+                {selectedCampSessions.length > 0 && (
+                  <div>
+                    <label className="text-xs text-gray-400 font-semibold mb-1.5 block uppercase tracking-wider">
+                      {t.sessionOptional}
+                    </label>
+                    <select
+                      value={selectedSessionId}
+                      onChange={(e) => setSelectedSessionId(e.target.value)}
+                      className="w-full bg-[#2B2C30] border border-[#453745] text-white rounded-xl p-3 outline-none focus:border-[#FF1457] transition-colors text-sm"
+                    >
+                      <option value="">{t.noSessionGeneral}</option>
+                      {selectedCampSessions.map(sess => (
+                        <option key={sess.id} value={sess.id}>#{sess.number} — {sess.title}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 <div>
                   <label className="text-xs text-gray-400 font-semibold mb-1.5 block uppercase tracking-wider">
@@ -184,6 +211,7 @@ export const EncounterScreen = ({ onNavigate }) => {
             )}
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

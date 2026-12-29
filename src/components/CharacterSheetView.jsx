@@ -10,6 +10,8 @@ import { CLASSES_DATA } from '../constants/classesData';
 import { formatDistanceUnits } from '../utils/helpers';
 import { CatalogSearchPicker } from './CatalogSearchPicker';
 import { LinkedImagesStrip } from './LinkedImagesStrip';
+import { ModalPortal } from './ModalPortal';
+import { getLevelInfoFromXp, clampXp } from '../utils/campaignUtils';
 import {
     ABILITIES,
     CHARACTER_ROLES,
@@ -42,6 +44,8 @@ export const CharacterSheetView = ({ character, onUpdateCharacter, onEdit, onBac
 
     const [sheetTab, setSheetTab] = useState('combat'); // 'combat' | 'features' | 'gear'
     const [hpDeltaInput, setHpDeltaInput] = useState('');
+    const [editingSheetXp, setEditingSheetXp] = useState(false);
+    const [sheetXpInput, setSheetXpInput] = useState('');
 
     // Estado do Modal de Level-Up
     const [showLevelUpModal, setShowLevelUpModal] = useState(false);
@@ -282,6 +286,82 @@ export const CharacterSheetView = ({ character, onUpdateCharacter, onEdit, onBac
                             </div>
                         </div>
                     </div>
+
+                    {/* Barra compacta de XP acumulado */}
+                    {(() => {
+                        const xpInfo = getLevelInfoFromXp(character.xp ?? 0, character.level);
+                        const xpLocale = lang === 'pt' ? 'pt-BR' : 'en-US';
+                        return (
+                            <div className="bg-[#1E1F23] px-3 py-2 rounded-xl border border-white/[0.07] space-y-1.5">
+                                <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+                                    <span className="text-zinc-300 font-semibold">
+                                        XP: <strong className="text-white">{xpInfo.xp.toLocaleString(xpLocale)}</strong>
+                                        {xpInfo.nextThreshold != null && (
+                                            <span className="text-zinc-500"> / {xpInfo.nextThreshold.toLocaleString(xpLocale)}</span>
+                                        )}
+                                    </span>
+                                    {!editingSheetXp ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSheetXpInput(String(xpInfo.xp));
+                                                setEditingSheetXp(true);
+                                            }}
+                                            className="text-[11px] font-semibold text-[#FF1457] hover:underline cursor-pointer"
+                                        >
+                                            {lang === 'pt' ? 'Editar XP' : 'Edit XP'}
+                                        </button>
+                                    ) : (
+                                        <div className="flex items-center gap-1">
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                value={sheetXpInput}
+                                                onChange={e => setSheetXpInput(e.target.value)}
+                                                onKeyDown={e => {
+                                                    if (e.key === 'Enter') {
+                                                        onUpdateCharacter({ ...character, xp: clampXp(sheetXpInput), updatedAt: new Date().toISOString() });
+                                                        setEditingSheetXp(false);
+                                                    }
+                                                }}
+                                                className="w-24 bg-[#28292F] border border-[#FF1457] rounded-lg px-2 py-0.5 text-xs text-white text-right tabular-nums outline-none"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    onUpdateCharacter({ ...character, xp: clampXp(sheetXpInput), updatedAt: new Date().toISOString() });
+                                                    setEditingSheetXp(false);
+                                                }}
+                                                className="size-6 bg-[#FF1457] text-white rounded-md flex items-center justify-center cursor-pointer"
+                                            >
+                                                <Check size={12} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setEditingSheetXp(false)}
+                                                className="size-6 bg-[#31323A] text-zinc-300 rounded-md flex items-center justify-center cursor-pointer"
+                                            >
+                                                <X size={12} />
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="w-full h-1.5 bg-[#28292F] rounded-full overflow-hidden">
+                                    <div
+                                        className={`h-full rounded-full transition-all duration-300 ${xpInfo.canLevelUp ? 'bg-emerald-500' : 'bg-[#FF1457]'}`}
+                                        style={{ width: `${xpInfo.progressPercent}%` }}
+                                    />
+                                </div>
+                                {xpInfo.canLevelUp && (
+                                    <p className="text-[11px] font-semibold text-emerald-400">
+                                        {lang === 'pt'
+                                            ? `XP suficiente para subir até o Nível ${xpInfo.levelByXp}!`
+                                            : `Enough XP to reach Level ${xpInfo.levelByXp}!`}
+                                    </p>
+                                )}
+                            </div>
+                        );
+                    })()}
 
                     {/* Botões de Ação Rápida: Subir de Nível (DMPC/PJ) & Descanso Longo */}
                     <div className="flex gap-2 pt-1">
@@ -751,8 +831,9 @@ export const CharacterSheetView = ({ character, onUpdateCharacter, onEdit, onBac
             {/* MODAL DE EVOLUÇÃO DE NÍVEL (LEVEL UP — IDEAL PARA DMPC / PJ)   */}
             {/* ============================================================== */}
             {showLevelUpModal && (
-                <div className="fixed inset-0 bg-[#2B2C30]/95 flex items-center justify-center p-4 z-50 overflow-y-auto">
-                    <div className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-md w-full space-y-4 my-auto max-h-[90vh] overflow-y-auto">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
+                    <div className="bg-[#35313B] p-5 rounded-2xl border-2 border-[#FF1457]/60 shadow-2xl max-w-md w-full space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain">
                         <div className="flex items-center justify-between border-b border-[#453745] pb-3">
                             <div>
                                 <h3 className="text-base font-black text-white flex items-center gap-1.5">
@@ -899,6 +980,7 @@ export const CharacterSheetView = ({ character, onUpdateCharacter, onEdit, onBac
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
         </div>
     );

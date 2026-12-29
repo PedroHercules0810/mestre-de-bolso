@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { DICTIONARY } from '../src/constants/dictionary.js';
-import { XP_BUDGET_5E, CR_TO_XP, CONDITIONS } from '../src/constants/gameData.js';
+import { XP_BUDGET_5E, XP_LEVEL_TABLE, CR_TO_XP, CONDITIONS } from '../src/constants/gameData.js';
 import { REFERENCE_DATA } from '../src/constants/referenceData.js';
 import { CLASSES_DATA } from '../src/constants/classesData.js';
 import { RACES_DATA } from '../src/constants/racesData.js';
@@ -108,6 +108,17 @@ import {
     mergeRecordsByKey,
     buildBackupFileName
 } from '../src/utils/backupUtils.js';
+import {
+    clampXp,
+    getLevelInfoFromXp,
+    createCampaignSession,
+    createManualCampaignPlayer,
+    createLinkedCharacterPlayer,
+    resolveCampaignPlayers,
+    calculateCombatXpSummary,
+    calculateXpDistribution,
+    buildEncounterSnapshotFromTracker
+} from '../src/utils/campaignUtils.js';
 
 test('1. DICTIONARY Parity & Integrity (EN vs PT)', () => {
     const enKeys = Object.keys(DICTIONARY.en);
@@ -1126,6 +1137,128 @@ test('25. Selective Homebrew Backup Export/Import, Merge & Prototype Pollution S
     assert.equal(merged.find(m => m.slug === 'hb-dragao').name, 'Updated');
     assert.ok(merged.some(m => m.slug === 'local-only'));
     assert.ok(merged.some(m => m.slug === 'new-mob'));
+});
+
+test('26. Campaign Sessions, Linked Players, XP Table & Combat XP Distribution', () => {
+    // 1. Official D&D 5e/5.5e XP Table (levels 1-20)
+    assert.equal(XP_LEVEL_TABLE.length, 20);
+    assert.equal(XP_LEVEL_TABLE[0].xp, 0);
+    assert.equal(XP_LEVEL_TABLE[1].xp, 300);
+    assert.equal(XP_LEVEL_TABLE[4].xp, 6500);
+    assert.equal(XP_LEVEL_TABLE[19].xp, 355000);
+    for (let i = 1; i < XP_LEVEL_TABLE.length; i++) {
+        assert.equal(XP_LEVEL_TABLE[i].level, i + 1);
+        assert.ok(XP_LEVEL_TABLE[i].xp > XP_LEVEL_TABLE[i - 1].xp);
+        assert.ok(XP_LEVEL_TABLE[i].profBonus >= XP_LEVEL_TABLE[i - 1].profBonus);
+    }
+
+    // 2. XP table included in REFERENCE_DATA (EN and PT)
+    const ptXpCat = REFERENCE_DATA.pt.find(c => c.isXpTable);
+    const enXpCat = REFERENCE_DATA.en.find(c => c.isXpTable);
+    assert.ok(ptXpCat && ptXpCat.items.length === 20);
+    assert.ok(enXpCat && enXpCat.items.length === 20);
+
+    // 3. Level info & progression calculations
+    const lv1Start = getLevelInfoFromXp(0, 1);
+    assert.equal(lv1Start.levelByXp, 1);
+    assert.equal(lv1Start.nextLevel, 2);
+    assert.equal(lv1Start.xpNeededForNext, 300);
+    assert.equal(lv1Start.canLevelUp, false);
+
+    const lv1Ready = getLevelInfoFromXp(350, 1);
+    assert.equal(lv1Ready.levelByXp, 2);
+    assert.equal(lv1Ready.canLevelUp, true);
+    assert.equal(lv1Ready.progressPercent, 100);
+
+    const lv20Max = getLevelInfoFromXp(500000, 20);
+    assert.equal(lv20Max.levelByXp, 20);
+    assert.equal(lv20Max.nextLevel, null);
+    assert.equal(lv20Max.canLevelUp, false);
+    assert.equal(clampXp(-50), 0);
+    assert.equal(clampXp('not-a-num'), 0);
+
+    // 4. Sessions & Campaign Players (linked character sheet + manual player)
+    const s1 = createCampaignSession({ title: 'A Taverna em Chamas', date: '12/05' }, []);
+    const s2 = createCampaignSession({ title: 'As Catacumbas' }, [s1]);
+    assert.equal(s1.number, 1);
+    assert.equal(s2.number, 2);
+
+    const charSheet = {
+        id: 'char-hero-1',
+        name: 'Lyra',
+        level: 2,
+        xp: 750,
+        ac: 16,
+        maxHp: 22,
+        currentHp: 18,
+        role: 'pc',
+        baseAbilities: { dex: 16 }
+    };
+    const linked = createLinkedCharacterPlayer(charSheet);
+    const manual = createManualCampaignPlayer({ name: 'Thorin', level: 2, xp: 600, ac: 18, maxHp: 26 });
+
+    const campaign = { id: 'camp-1', name: 'Costa da Espada', sessions: [s2, s1], players: [linked, manual] };
+    const resolved = resolveCampaignPlayers(campaign, [charSheet]);
+    assert.equal(resolved.length, 2);
+    assert.equal(resolved[0].isSheet, true);
+    assert.equal(resolved[0].xp, 750);
+    assert.equal(resolved[0].dexMod, 3);
+    assert.equal(resolved[1].isSheet, false);
+    assert.equal(resolved[1].xp, 600);
+
+    // 5. Combat XP summary & Encounter snapshot from Tracker
+    const trackerEntities = [
+        { id: 'p1', name: 'Lyra (Nv.2)', isPlayer: true, hp: 18, maxHp: 22, xp: 0 },
+        { id: 'm1', monsterSlug: 'goblin', originalName: 'Goblin', name: 'Goblin', isPlayer: false, hp: 0, maxHp: 7, ac: 15, xp: 50 },
+        { id: 'm2', monsterSlug: 'goblin', originalName: 'Goblin', name: 'Goblin #2', isPlayer: false, hp: 0, maxHp: 7, ac: 15, xp: 50 },
+        { id: 'm3', monsterSlug: 'ogre', originalName: 'Ogre', name: 'Ogro', isPlayer: false, hp: 30, maxHp: 59, ac: 11, xp: 450 }
+    ];
+    const summary = calculateCombatXpSummary(trackerEntities);
+    assert.equal(summary.defeatedCount, 2);
+    assert.equal(summary.defeatedXp, 100);
+    assert.equal(summary.totalMonsterCount, 3);
+    assert.equal(summary.totalXp, 550);
+
+    const snapshot = buildEncounterSnapshotFromTracker(trackerEntities, []);
+    assert.equal(snapshot.totalXP, 550);
+    assert.equal(snapshot.monsters.length, 2);
+    assert.equal(snapshot.monsters.find(m => m.slug === 'goblin').count, 2);
+
+    // 6. XP Distribution modes: equal, full, custom + level-up detection
+    const recs = [
+        { id: 'r1', characterId: 'char-hero-1', name: 'Lyra', level: 2, currentXp: 750 },
+        { id: 'r2', campaignId: 'camp-1', campaignPlayerId: manual.id, name: 'Thorin', level: 2, currentXp: 600 }
+    ];
+
+    const equalDist = calculateXpDistribution({ totalXp: 400, recipients: recs, mode: 'equal' });
+    assert.equal(equalDist.totalAwarded, 400);
+    assert.equal(equalDist.awards[0].awardedXp, 200);
+    assert.equal(equalDist.awards[0].newXp, 950);
+    assert.equal(equalDist.awards[0].leveledUp, true); // 950 >= 900 (Level 3!)
+    assert.equal(equalDist.awards[1].newXp, 800);
+    assert.equal(equalDist.awards[1].leveledUp, false);
+
+    const fullDist = calculateXpDistribution({ totalXp: 400, recipients: recs, mode: 'full' });
+    assert.equal(fullDist.totalAwarded, 800);
+    assert.equal(fullDist.awards[0].newXp, 1150);
+    assert.equal(fullDist.awards[1].newXp, 1000);
+    assert.equal(fullDist.awards[1].leveledUp, true);
+
+    const customDist = calculateXpDistribution({
+        totalXp: 0,
+        recipients: recs,
+        mode: 'custom',
+        customAmounts: { r1: 50, r2: 350 }
+    });
+    assert.equal(customDist.totalAwarded, 400);
+    assert.equal(customDist.awards[0].newXp, 800);
+    assert.equal(customDist.awards[1].newXp, 950);
+    assert.equal(customDist.awards[1].leveledUp, true);
+
+    // Empty recipients safe fallback
+    const emptyDist = calculateXpDistribution({ totalXp: 500, recipients: [], mode: 'equal' });
+    assert.equal(emptyDist.awards.length, 0);
+    assert.equal(emptyDist.totalAwarded, 0);
 });
 
 

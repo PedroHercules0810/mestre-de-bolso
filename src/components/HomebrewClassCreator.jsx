@@ -4,6 +4,7 @@ import {
     Table, Layers, Heart, Copy, ChevronDown, ChevronRight
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import { ModalPortal } from './ModalPortal';
 import { generateHomebrewSlug } from '../utils/helpers';
 import {
     createDefault20Levels,
@@ -927,7 +928,8 @@ export const HomebrewClassCreator = () => {
 
             {/* Modal de Confirmação de Exclusão de Classe Homebrew */}
             {confirmDeleteClassId && (
-                <div className="fixed inset-0 bg-[#2B2C30]/90 flex items-center justify-center p-4 z-50">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
                     <div className="bg-[#35313B] p-6 rounded-2xl border border-[#FF1457]/50 shadow-2xl max-w-sm w-full text-center">
                         <Trash2 size={40} className="mx-auto text-[#FF1457] mb-3" />
                         <p className="text-white font-bold mb-6 text-sm">{t.deleteHomebrewClassConfirm}</p>
@@ -949,6 +951,7 @@ export const HomebrewClassCreator = () => {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
         </div>
     );

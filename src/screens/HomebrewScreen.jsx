@@ -13,6 +13,7 @@ import { renderItemDetails } from '../components/ItemDetails';
 import { SpellDetailsCard } from '../components/SpellDetails';
 import { HomebrewClassCreator } from '../components/HomebrewClassCreator';
 import { HomebrewRaceCreator } from '../components/HomebrewRaceCreator';
+import { ModalPortal } from '../components/ModalPortal';
 
 const SIZES = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'];
 const TYPES = ['Aberration', 'Beast', 'Celestial', 'Construct', 'Dragon', 'Elemental', 'Fey', 'Fiend', 'Giant', 'Humanoid', 'Monstrosity', 'Ooze', 'Plant', 'Undead'];
@@ -2080,7 +2081,8 @@ export const HomebrewScreen = ({ onNavigate }) => {
 
             {/* Modal de Confirmação de Exclusão de Monstro Homebrew */}
             {confirmDeleteSlug && (
-                <div className="fixed inset-0 bg-[#2B2C30]/90 flex items-center justify-center p-4 z-50">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
                     <div className="bg-[#35313B] p-6 rounded-2xl border border-[#FF1457]/50 shadow-2xl max-w-sm w-full text-center">
                         <Trash2 size={40} className="mx-auto text-[#FF1457] mb-3" />
                         <p className="text-white font-bold mb-6 text-sm">{t.deleteHomebrewConfirm}</p>
@@ -2094,11 +2096,13 @@ export const HomebrewScreen = ({ onNavigate }) => {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             {/* Modal de Confirmação de Exclusão de Item Homebrew */}
             {confirmDeleteItemSlug && (
-                <div className="fixed inset-0 bg-[#2B2C30]/90 flex items-center justify-center p-4 z-50">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
                     <div className="bg-[#35313B] p-6 rounded-2xl border border-[#FF1457]/50 shadow-2xl max-w-sm w-full text-center">
                         <Trash2 size={40} className="mx-auto text-[#FF1457] mb-3" />
                         <p className="text-white font-bold mb-6 text-sm">{t.deleteHomebrewItemConfirm}</p>
@@ -2112,11 +2116,13 @@ export const HomebrewScreen = ({ onNavigate }) => {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             {/* Modal de Confirmação de Exclusão de Magia Homebrew */}
             {confirmDeleteSpellSlug && (
-                <div className="fixed inset-0 bg-[#2B2C30]/90 flex items-center justify-center p-4 z-50">
+                <ModalPortal>
+                <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50 overscroll-contain">
                     <div className="bg-[#35313B] p-6 rounded-2xl border border-[#FF1457]/50 shadow-2xl max-w-sm w-full text-center">
                         <Trash2 size={40} className="mx-auto text-[#FF1457] mb-3" />
                         <p className="text-white font-bold mb-6 text-sm">{t.deleteHomebrewSpellConfirm}</p>
@@ -2130,6 +2136,7 @@ export const HomebrewScreen = ({ onNavigate }) => {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
         </div>
     );

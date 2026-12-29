@@ -9,6 +9,14 @@ import { getMonsterEnvironments } from '../utils/environmentMapper';
 import { generateEncounterLoot } from '../utils/lootGenerator';
 import { addLinkToImage, removeLinkFromImage } from '../utils/galleryUtils';
 import { createBackupPayload, mergeRecordsByKey } from '../utils/backupUtils';
+import {
+  clampXp,
+  createCampaignSession,
+  createLinkedCharacterPlayer,
+  createManualCampaignPlayer,
+  resolveCampaignPlayers,
+  buildEncounterSnapshotFromTracker
+} from '../utils/campaignUtils';
 
 export const AppContext = createContext();
 
@@ -613,6 +621,9 @@ export const AppProvider = ({ children }) => {
 
       return {
           id: generateSafeId(m?.slug || 'mob'),
+          monsterSlug: m?.slug || null,
+          challengeRating: safeText(m?.challenge_rating) || null,
+          xp: clampXp(m?.xp ?? 0),
           originalName: baseOriginalName,
           name: finalName,
           initiative: initRoll,
@@ -654,18 +665,19 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  const addEncounterToCampaign = (campaignId, customName = "", encounterData = null) => {
+  const addEncounterToCampaign = (campaignId, customName = "", encounterData = null, sessionId = null) => {
     const targetEncounter = encounterData || encounter;
     if (!targetEncounter || !campaignId) return false;
 
     setCampaigns(prev => prev.map(camp => {
       if (camp.id !== campaignId) return camp;
       const existingEncounters = camp.encounters || [];
-      const encounterIndex = existingEncounters.length;
-      const finalName = customName.trim() || `Encounter #${encounterIndex}`;
+      const encounterIndex = existingEncounters.length + 1;
+      const finalName = customName.trim() || `Encontro #${encounterIndex}`;
       const newSavedEncounter = {
-        id: `enc-${Date.now()}`,
+        id: generateSafeId('enc'),
         name: finalName,
+        sessionId: sessionId || null,
         budget: targetEncounter.budget || 0,
         totalXP: targetEncounter.totalXP || 0,
         monsters: (Array.isArray(targetEncounter.monsters) ? targetEncounter.monsters : []).map(m => ({ ...m })),
@@ -680,6 +692,275 @@ export const AppProvider = ({ children }) => {
 
     showToast(t.encounterSaved);
     return true;
+  };
+
+  const addCampaignSession = (campaignId, sessionData) => {
+    if (!campaignId) return null;
+    const targetCamp = campaigns.find(c => c.id === campaignId);
+    const existing = Array.isArray(targetCamp?.sessions) ? targetCamp.sessions : [];
+    const created = createCampaignSession(sessionData, existing);
+    setCampaigns(prev => prev.map(camp => {
+      if (camp.id !== campaignId) return camp;
+      const currentSessions = Array.isArray(camp.sessions) ? camp.sessions : [];
+      return { ...camp, sessions: [created, ...currentSessions] };
+    }));
+    showToast(t.sessionSaved);
+    return created;
+  };
+
+  const updateCampaignSession = (campaignId, sessionId, updates) => {
+    if (!campaignId || !sessionId) return;
+    setCampaigns(prev => prev.map(camp => {
+      if (camp.id !== campaignId) return camp;
+      return {
+        ...camp,
+        sessions: (camp.sessions || []).map(s => s.id === sessionId ? {
+          ...s,
+          title: String(updates?.title ?? s.title).trim() || s.title,
+          date: String(updates?.date ?? s.date ?? '').trim(),
+          summary: String(updates?.summary ?? s.summary ?? '').trim(),
+          updatedAt: new Date().toISOString()
+        } : s)
+      };
+    }));
+    showToast(t.sessionSaved);
+  };
+
+  const deleteCampaignSession = (campaignId, sessionId) => {
+    if (!campaignId || !sessionId) return;
+    setCampaigns(prev => prev.map(camp => {
+      if (camp.id !== campaignId) return camp;
+      return {
+        ...camp,
+        sessions: (camp.sessions || []).filter(s => s.id !== sessionId),
+        notes: (camp.notes || []).map(n => n.sessionId === sessionId ? { ...n, sessionId: null } : n),
+        encounters: (camp.encounters || []).map(e => e.sessionId === sessionId ? { ...e, sessionId: null } : e)
+      };
+    }));
+  };
+
+  const assignNoteToSession = (campaignId, noteId, sessionId) => {
+    if (!campaignId || !noteId) return;
+    setCampaigns(prev => prev.map(camp => {
+      if (camp.id !== campaignId) return camp;
+      return {
+        ...camp,
+        notes: (camp.notes || []).map(n => n.id === noteId ? { ...n, sessionId: sessionId || null, updatedAt: new Date().toISOString() } : n)
+      };
+    }));
+  };
+
+  const assignEncounterToSession = (campaignId, encounterId, sessionId) => {
+    if (!campaignId || !encounterId) return;
+    setCampaigns(prev => prev.map(camp => {
+      if (camp.id !== campaignId) return camp;
+      return {
+        ...camp,
+        encounters: (camp.encounters || []).map(e => e.id === encounterId ? { ...e, sessionId: sessionId || null } : e)
+      };
+    }));
+  };
+
+  const linkCharacterToCampaign = (campaignId, characterId, initialXp = null) => {
+    if (!campaignId || !characterId) return false;
+    const charObj = characters.find(c => c.id === characterId);
+    if (!charObj) return false;
+
+    const targetCamp = campaigns.find(c => c.id === campaignId);
+    if (targetCamp && (targetCamp.players || []).some(p => p.characterId === characterId)) {
+      return false;
+    }
+
+    const resolvedXp = initialXp != null ? clampXp(initialXp) : clampXp(charObj.xp ?? 0);
+    const linkedEntry = createLinkedCharacterPlayer(charObj, resolvedXp);
+    if (!linkedEntry) return false;
+
+    if (initialXp != null) {
+      setCharacters(prev => prev.map(c => c.id === characterId ? { ...c, xp: resolvedXp, updatedAt: new Date().toISOString() } : c));
+    }
+
+    setCampaigns(prev => prev.map(camp => {
+      if (camp.id !== campaignId) return camp;
+      const existing = Array.isArray(camp.players) ? camp.players : [];
+      if (existing.some(p => p.characterId === characterId)) return camp;
+      return { ...camp, players: [...existing, linkedEntry] };
+    }));
+    showToast(t.playerAddedToCampaign);
+    return true;
+  };
+
+  const addManualPlayerToCampaign = (campaignId, playerData) => {
+    if (!campaignId) return false;
+    const entry = createManualCampaignPlayer(playerData);
+    setCampaigns(prev => prev.map(camp => {
+      if (camp.id !== campaignId) return camp;
+      return { ...camp, players: [...(camp.players || []), entry] };
+    }));
+    showToast(t.playerAddedToCampaign);
+    return true;
+  };
+
+  const unlinkPlayerFromCampaign = (campaignId, playerId) => {
+    if (!campaignId || !playerId) return;
+    setCampaigns(prev => prev.map(camp => {
+      if (camp.id !== campaignId) return camp;
+      return { ...camp, players: (camp.players || []).filter(p => p.id !== playerId) };
+    }));
+  };
+
+  const updateCampaignPlayerXp = ({ campaignId, playerId, characterId, xp }) => {
+    const safeXp = clampXp(xp);
+    if (characterId) {
+      setCharacters(prev => prev.map(c => c.id === characterId ? { ...c, xp: safeXp, updatedAt: new Date().toISOString() } : c));
+      setCampaigns(prev => prev.map(camp => ({
+        ...camp,
+        players: (camp.players || []).map(p => p.characterId === characterId ? { ...p, xp: safeXp } : p)
+      })));
+    } else if (campaignId && playerId) {
+      setCampaigns(prev => prev.map(camp => {
+        if (camp.id !== campaignId) return camp;
+        return {
+          ...camp,
+          players: (camp.players || []).map(p => p.id === playerId ? { ...p, xp: safeXp } : p)
+        };
+      }));
+    }
+    showToast(t.xpUpdatedToast);
+  };
+
+  const updateManualCampaignPlayer = (campaignId, playerId, updates) => {
+    if (!campaignId || !playerId) return;
+    setCampaigns(prev => prev.map(camp => {
+      if (camp.id !== campaignId) return camp;
+      return {
+        ...camp,
+        players: (camp.players || []).map(p => {
+          if (p.id !== playerId) return p;
+          const nextLevel = updates?.level != null ? Math.max(1, Math.min(20, parseInt(updates.level, 10) || p.level || 1)) : p.level;
+          const nextXp = updates?.xp != null ? clampXp(updates.xp) : p.xp;
+          const nextHp = updates?.maxHp != null ? Math.max(1, Math.min(9999, parseInt(updates.maxHp, 10) || p.maxHp || 10)) : p.maxHp;
+          const nextAc = updates?.ac != null ? Math.max(1, Math.min(99, parseInt(updates.ac, 10) || p.ac || 12)) : p.ac;
+          return {
+            ...p,
+            name: updates?.name != null ? (String(updates.name).trim() || p.name) : p.name,
+            level: nextLevel,
+            xp: nextXp,
+            maxHp: nextHp,
+            ac: nextAc
+          };
+        })
+      };
+    }));
+  };
+
+  const awardXpToPlayers = (awards = []) => {
+    if (!Array.isArray(awards) || awards.length === 0) return false;
+    const charDeltaMap = new Map();
+    const manualDeltaMap = new Map(); // key: `${campaignId}::${campaignPlayerId}` -> delta
+
+    for (const award of awards) {
+      if (!award) continue;
+      const gain = clampXp(award.awardedXp ?? 0);
+      if (gain <= 0) continue;
+      if (award.characterId) {
+        charDeltaMap.set(award.characterId, (charDeltaMap.get(award.characterId) || 0) + gain);
+      } else if (award.campaignId && award.campaignPlayerId) {
+        const key = `${award.campaignId}::${award.campaignPlayerId}`;
+        manualDeltaMap.set(key, (manualDeltaMap.get(key) || 0) + gain);
+      }
+    }
+
+    if (charDeltaMap.size === 0 && manualDeltaMap.size === 0) return false;
+
+    const nextCharXpById = new Map();
+    if (charDeltaMap.size > 0) {
+      for (const c of characters) {
+        if (c && charDeltaMap.has(c.id)) {
+          nextCharXpById.set(c.id, clampXp((c.xp ?? 0) + charDeltaMap.get(c.id)));
+        }
+      }
+      setCharacters(prev => prev.map(c => {
+        if (!charDeltaMap.has(c.id)) return c;
+        const nextXp = clampXp((c.xp ?? 0) + charDeltaMap.get(c.id));
+        return { ...c, xp: nextXp, updatedAt: new Date().toISOString() };
+      }));
+    }
+
+    setCampaigns(prev => prev.map(camp => {
+      if (!Array.isArray(camp.players) || camp.players.length === 0) return camp;
+      let changed = false;
+      const nextPlayers = camp.players.map(p => {
+        if (p.characterId && charDeltaMap.has(p.characterId)) {
+          changed = true;
+          const nextXp = nextCharXpById.has(p.characterId)
+            ? nextCharXpById.get(p.characterId)
+            : clampXp((p.xp ?? 0) + charDeltaMap.get(p.characterId));
+          return { ...p, xp: nextXp };
+        }
+        const manualKey = `${camp.id}::${p.id}`;
+        if (manualDeltaMap.has(manualKey)) {
+          changed = true;
+          return { ...p, xp: clampXp((p.xp ?? 0) + manualDeltaMap.get(manualKey)) };
+        }
+        return p;
+      });
+      return changed ? { ...camp, players: nextPlayers } : camp;
+    }));
+
+    showToast(t.xpDistributedToast);
+    return true;
+  };
+
+  const addCampaignPlayersToTracker = (campaignId, selectedPlayerIds = null) => {
+    const camp = campaigns.find(c => c.id === campaignId);
+    if (!camp) return 0;
+    const resolved = resolveCampaignPlayers(camp, characters);
+    const chosen = Array.isArray(selectedPlayerIds)
+      ? resolved.filter(p => selectedPlayerIds.includes(p.id))
+      : resolved;
+
+    if (chosen.length === 0) return 0;
+
+    const activeId = tracker[currentTurn]?.id;
+    const newEntities = chosen.map(player => {
+      const initRoll = Math.floor(Math.random() * 20) + 1 + (parseInt(player.dexMod, 10) || 0);
+      return {
+        id: generateSafeId(player.characterId ? `char-${player.characterId}` : `cplayer-${player.id}`),
+        characterId: player.characterId || null,
+        campaignId: camp.id,
+        campaignPlayerId: player.id,
+        originalName: player.name,
+        name: `${player.name} (Nv.${player.level || 1})`,
+        initiative: initRoll,
+        hp: player.currentHp ?? player.maxHp,
+        maxHp: player.maxHp,
+        ac: player.ac || 10,
+        isPlayer: player.role !== 'villain',
+        conditions: []
+      };
+    });
+
+    const newTracker = [...tracker, ...newEntities].sort((a, b) => b.initiative - a.initiative);
+    setTracker(newTracker);
+    if (activeId) {
+      const nextIdx = newTracker.findIndex(e => e.id === activeId);
+      setCurrentTurn(nextIdx !== -1 ? nextIdx : 0);
+    } else if (currentTurn === -1 && newTracker.length > 0) {
+      setCurrentTurn(0);
+    }
+
+    showToast(`${chosen.length} ${lang === 'pt' ? 'jogador(es) enviado(s) para o Combate!' : 'player(s) sent to Combat!'}`);
+    return chosen.length;
+  };
+
+  const saveTrackerCombatToCampaign = (campaignId, sessionId = null, customName = "") => {
+    if (!campaignId) return false;
+    const snapshot = buildEncounterSnapshotFromTracker(tracker, monsters);
+    if (!snapshot.monsters || snapshot.monsters.length === 0) {
+      showToast(t.noMonstersInCombat);
+      return false;
+    }
+    return addEncounterToCampaign(campaignId, customName, snapshot, sessionId);
   };
 
   const addDirectlyToTracker = (monster) => {
@@ -838,7 +1119,8 @@ export const AppProvider = ({ children }) => {
       const parsedCurrentHp = parseInt(character.currentHp ?? maxHp, 10);
       const currentHp = Math.max(0, Math.min(maxHp, Number.isNaN(parsedCurrentHp) ? maxHp : parsedCurrentHp));
       const newEntity = {
-          id: `char-${character.id}-${Date.now()}`,
+          id: generateSafeId(`char-${character.id}`),
+          characterId: character.id,
           originalName: character.name,
           name: `${character.name} (Nv.${character.level || 1})`,
           initiative: initRoll,
@@ -1003,6 +1285,11 @@ export const AppProvider = ({ children }) => {
       tracker, setTracker, addToTracker, clearTracker, currentTurn, setCurrentTurn, round, setRound,
       toastMsg, setToastMsg, itemsTab, setItemsTab,
       campaigns, setCampaigns, addEncounterToCampaign,
+      addCampaignSession, updateCampaignSession, deleteCampaignSession,
+      assignNoteToSession, assignEncounterToSession,
+      linkCharacterToCampaign, addManualPlayerToCampaign, unlinkPlayerFromCampaign,
+      updateCampaignPlayerXp, updateManualCampaignPlayer, awardXpToPlayers,
+      addCampaignPlayersToTracker, saveTrackerCombatToCampaign,
       homebrewMonsters, setHomebrewMonsters, sendHomebrewToBestiary, removeMonsterFromBestiary,
       homebrewItems, setHomebrewItems, sendHomebrewToItems, removeItemFromCompendium,
       homebrewSpells, setHomebrewSpells, sendHomebrewToGrimoire, removeSpellFromGrimoire,
